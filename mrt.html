@@ -545,7 +545,12 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
    <details style="margin:0 0 12px;border:2px solid ${tvKey()?'#047857':'#1d4ed8'};border-radius:12px;padding:8px 10px" ${tvKey()?'':'open'}><summary style="font-weight:800">💰 价钱搜索 key（Tavily，查叫价 / 成交 / 租金）<span id="tKS">${tvKey()?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>'}</span></summary>
     <p class="hint">有放这把，查价钱就用它；没有就用 Gemini。免费拿（每月 1,000 次，不用信用卡）：<a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a>，key 是 tvly- 开头。只存在这台机。</p>
     <input id="tKey" type="password" autocomplete="off" placeholder="tvly-…" value="${esc(tvKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
-    <div class="row" style="margin-top:8px"><button class="pri" id="tKSave">💾 储存</button><button id="tKDel">🗑 清除</button><button id="tKTest">🧪 测试 key</button></div><div id="tKMsg" class="hint" style="font-weight:700">${tvKey()?'✅ 已储存：'+tvKey().slice(0,5)+'••••'+tvKey().slice(-4):''}</div></details>
+    <div class="row" style="margin-top:8px"><button class="pri" id="tKSave">💾 储存</button><button id="tKDel">🗑 清除</button><button id="tKTest">🧪 测试 key</button></div><div id="tKMsg" class="hint" style="font-weight:700">${tvKey()?'✅ 已储存：'+tvKey().slice(0,5)+'••••'+tvKey().slice(-4):''}</div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1"><b>🔁 中转站（Cloudflare，免费）</b> ${relayUrl()?'<b style="color:#047857">✅ 已设定</b>':'<span class="hint">（测试出现「连不上」才需要）</span>'}
+    <p class="hint">① 按下面复制程序 → ② 在 Cloudflare 建一个 Worker，贴上，Deploy → ③ 把它的网址（…workers.dev）贴在这里，储存。</p>
+    <div class="row"><button id="rlCopy">📋 复制中转站程序</button><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">打开 Cloudflare ↗</a></div>
+    <input id="rlUrl" type="url" autocomplete="off" placeholder="https://xxx.xxx.workers.dev" value="${esc(relayUrl())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin-top:8px">
+    <div class="row" style="margin-top:8px"><button class="pri" id="rlSave">💾 储存网址</button><button id="rlDel">🗑 不用中转站</button></div></div></details>
    <div class="rgs">${Object.entries(REGIONS).map(([k,r])=>`<button data-rg="${k}" class="${UI.rg===k?'on':''}">${r.n.replace(/（.*）/,'')}</button>`).join('')}<button data-rg="view" class="${UI.rg==='view'?'on':''}">📍 目前地图</button></div>
    <p class="hint" style="margin:8px 0 4px">① 点一条线（颜色跟官方路线图一样，地图上也画出来了，直接点地图上的线也可以）</p>
    ${chips||`<p class="hint">${LINES.length?'':'正在找线路…'}</p>`}
@@ -563,10 +568,13 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
   const tkSet=v=>{try{if(v)localStorage.setItem('rcm-tvkey',v);else localStorage.removeItem('rcm-tvkey');}catch(_){}$('tKS').innerHTML=v?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>';$('tKMsg').innerHTML=v?'✅ 已储存：'+v.slice(0,5)+'••••'+v.slice(-4):'已清除';toast(v?'✅ 价钱搜索 key 已储存':'已清除');};
   if($('tKSave'))$('tKSave').onclick=()=>{const v=$('tKey').value.trim();if(!v){toast('请先贴上 key');return;}if(!/^tvly-[\w-]{10,}$/.test(v)){$('tKMsg').innerHTML='<span style="color:#b91c1c">这个看起来不像 Tavily key（应该是 tvly- 开头）</span>';return;}tkSet(v);};
   if($('tKDel'))$('tKDel').onclick=()=>{if(!confirmTwice('tk'))return;$('tKey').value='';tkSet('');};
+  if($('rlCopy'))$('rlCopy').onclick=async()=>{try{await navigator.clipboard.writeText(RELAY_CODE);toast('✅ 程序已复制，去 Cloudflare 贴上',3000);}catch(e){const t=document.createElement('textarea');t.value=RELAY_CODE;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('✅ 程序已复制');}catch(_){toast('复制不了，请长按选取');}t.remove();}};
+  if($('rlSave'))$('rlSave').onclick=()=>{const v=$('rlUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/[\w.-]+\.workers\.dev$/.test(v)&&!/^https:\/\/[\w.-]+\.[a-z]{2,}$/.test(v)){toast('网址不对，应该像 https://xxx.workers.dev');return;}try{localStorage.setItem('rcm-relay',v);}catch(_){}toast('✅ 中转站已储存，再按「🧪 测试 key」');openSetup();};
+  if($('rlDel'))$('rlDel').onclick=()=>{try{localStorage.removeItem('rcm-relay');}catch(_){}toast('已改回直接连 Tavily');openSetup();};
   if($('tKTest'))$('tKTest').onclick=async()=>{const m=$('tKMsg');const v=$('tKey').value.trim()||tvKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
-    try{const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+v},body:JSON.stringify({query:'Saville Cheras psf',max_results:1})});const j=await r.json().catch(()=>({}));
+    try{const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+v},body:JSON.stringify({query:'Saville Cheras psf',max_results:1})});const j=await r.json().catch(()=>({}));
       m.innerHTML=r.ok?'<span style="color:#047857">✅ 这把 key 可以用</span>':'<span style="color:#b91c1c">❌ 不能用：HTTP '+r.status+' '+esc(JSON.stringify(j.detail||j.error||j).slice(0,160))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}
-    catch(e){m.innerHTML='<span style="color:#b91c1c">❌ 连不上 Tavily：'+esc(e.message||String(e))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}};
+    catch(e){m.innerHTML='<span style="color:#b91c1c">❌ 连不上'+(relayUrl()?'中转站':' Tavily（可能被浏览器挡了，请设定下面的中转站）')+'：'+esc(e.message||String(e))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}};
   if($('gKTest'))$('gKTest').onclick=async()=>{const m=$('gKMsg');const v=$('gKey').value.trim()||gemKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
     const tries=[];for(const mod of ['gemini-flash-latest','gemini-2.5-flash']){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':v},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]})});
       const j=await r.json().catch(()=>({}));if(r.ok){m.innerHTML='<span style="color:#047857">✅ 这把 key 可以用（'+mod+'）</span>';return;}tries.push(mod+'：HTTP '+r.status+' '+((j.error&&(j.error.status+' – '+j.error.message))||''));if(r.status!==404)break;}catch(e){tries.push(mod+'：网络错误 '+(e.message||e));break;}}
@@ -992,7 +1000,7 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
 /* ===== 💰 价钱搜索 key（Tavily）：专门查叫价 / 成交 / 租金；没有就用 Gemini ===== */
 function tvKey(){try{return localStorage.getItem('rcm-tvkey')||'';}catch(e){return '';}}
 async function webAsk(c){if(tvKey())return tvAsk(c);if(gemKey())return gemAsk(c);throw new Error('还没放价钱搜索 key（☰ 路线 → 💰 价钱搜索）');}
-async function tvSearch(q,domains){const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tvKey()},
+async function tvSearch(q,domains){const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tvKey()},
     body:JSON.stringify({query:q,search_depth:'basic',max_results:8,include_answer:false,include_domains:domains,country:'malaysia'})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const m=(j.detail&&(j.detail.error||j.detail))||j.error||('HTTP '+r.status);throw new Error(r.status===401||r.status===403?'价钱搜索 key 不能用（'+String(m).slice(0,80)+'）':r.status===429||r.status===432||r.status===433?'Tavily 免费额度用完了':String(m).slice(0,120));}
   return j.results||[];}
@@ -1016,6 +1024,12 @@ async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||
   M.sort((a,b)=>a-b);const rmin=M.length?M[Math.floor(M.length*0.15)]:null,rmax=M.length?M[Math.min(M.length-1,Math.floor(M.length*0.85))]:null;
   const ok=!!(ask||tx||rmin);
   return {ok,ask,tx,txn,per,rmin,rmax,size:null,tenure:'',yr:null,units:null,note:ok?`Tavily 搜到：叫价 ${A.length} 个数字、成交 ${T.length} 个、租金 ${M.length} 个，取中位数`:'',src:src.slice(0,6)};}
+
+
+/* ===== 中转站（Cloudflare Worker）：避免浏览器挡住 Tavily ===== */
+const RELAY_CODE="// 沿线公寓比价 · 价钱搜索中转站（Cloudflare Worker）\n// 只准 3d.svjproperties.win 用；Tavily key 由 app 带过来，这里不存任何 key。\nexport default {\n  async fetch(req) {\n    const origin = req.headers.get('Origin') || '';\n    const ok = /^https:\\/\\/(3d\\.svjproperties\\.win|3dporp\\.netlify\\.app)$/.test(origin);\n    const cors = {\n      'Access-Control-Allow-Origin': ok ? origin : 'https://3d.svjproperties.win',\n      'Access-Control-Allow-Methods': 'POST, OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type, Authorization',\n      'Vary': 'Origin'\n    };\n    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!ok) return new Response('{\"error\":\"只准自己的网站用\"}', { status: 403, headers: cors });\n    if (req.method !== 'POST') return new Response('{\"ok\":true}', { status: 200, headers: cors });\n    const path = new URL(req.url).pathname;\n    const target = path.startsWith('/extract') ? 'https://api.tavily.com/extract' : 'https://api.tavily.com/search';\n    const r = await fetch(target, {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },\n      body: await req.text()\n    });\n    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });\n  }\n};\n";
+function relayUrl(){try{return (localStorage.getItem('rcm-relay')||'').replace(/\/+$/,'');}catch(e){return '';}}
+function tvEndpoint(){const r=relayUrl();return r?r+'/search':'https://api.tavily.com/search';}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
