@@ -339,7 +339,7 @@ body.recording #pRec{display:none}
 /* 大的资料（底图、平面图、画图稿）存到 IndexedDB；项目本身同时多存一份到 IndexedDB，
    localStorage 来不及写好（App 被关掉、空间满）时，开的时候用较新的那份 */
 (function(){try{const LS=window.localStorage;if(!LS||!window.indexedDB)return;
-const BIG=k=>typeof k==='string'&&/^loupan-my-v1-img|^prop3d-plan$|^prop3d-plans$|^prop3d-dwdraft|^prop3d-extra$/.test(k);
+const BIG=k=>typeof k==='string'&&/^loupan-my-v1-img|^prop3d-plan$|^prop3d-plans$|^prop3d-dwdraft|^prop3d-extra$|^prop3d-units$/.test(k);
 const SK=k=>typeof k==='string'&&/^loupan-my-v1(:|$)|^prop3d-projects$|^prop3d-cur$/.test(k);
 const P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,kf=P.key;const MEM=new Map(),BOOT=new Map();let db=null;const q=[];
 for(let i=LS.length-1;i>=0;i--){const k=kf.call(LS,i);if(BIG(k))MEM.set(k,g.call(LS,k));else if(SK(k))BOOT.set(k,{v:g.call(LS,k),t:+(g.call(LS,'kvt:'+k)||0)});}
@@ -1250,7 +1250,7 @@ function panelBody(){
   if(panelMode==='menu'){const B=(id,lab,cls)=>`<button data-px="${id}" class="${cls||''}">${lab}</button>`;
     return `<h3><span>${t('menu_title')} <small style="font-size:12px;color:#1e6b57;font-weight:600">${APP_VER}</small></span><button id="pClose">${t('close')}</button></h3>
     <button data-px="xProj" class="go" style="width:100%;margin-bottom:10px;text-align:left;font-size:15px">📁 ${esc(curProj().name)} ▸</button>
-    <div class="mbig">${B('bAI','🤖 '+t('b_ai'),'ai')}${B('xDraw',t('dw_menu'))}${B('xPlans',t('pn_menu'))}${B('xItems','🌴 '+t('it_menu'))}${B('xPlace','📍 '+t('pl_title'))}${B('xSlots',t('sl_menu'))}${B('xPaint','🎨 '+t('pt_title'))}${B('bSet','🗺️ '+t('mn_base'))}${B('xNote',t('nt_menu'))}${B('xDrive',t('dv_menu'))}${B('xTx','💰 '+t('tx_menu'))}${B('xMrt',t('mrt_menu'))}${B('bPres','🎬 '+t('b_pres'))}</div>
+    <div class="mbig">${B('bAI','🤖 '+t('b_ai'),'ai')}${B('xDraw',t('dw_menu'))}${B('xPlans',t('pn_menu'))}${B('xItems','🌴 '+t('it_menu'))}${B('xPlace','📍 '+t('pl_title'))}${B('xSlots',t('sl_menu'))}${B('xPaint','🎨 '+t('pt_title'))}${B('bSet','🗺️ '+t('mn_base'))}${B('xNote',t('nt_menu'))}${B('xDrive',t('dv_menu'))}${B('xTx','💰 '+t('tx_menu'))}${B('xU3','🏠 三维户型')}${B('xMrt',t('mrt_menu'))}${B('bPres','🎬 '+t('b_pres'))}</div>
     <div class="mview">${B('bTop',t('b_top'))}${B('b3d','3D')}${B('bView',t('b_view'))}${B('bPres',t('b_pres'))}</div>
     <details class="mmore"><summary>${t('mn_more')}</summary><div class="mgrid">${B('bGuide',t('b_guide'))}${B('bTrace',t('b_trace'))}${B('bAddOwn',t('b_addown'))}${B('bAddNb',t('b_addnb'))}${B('bAddRoad',t('b_addroad'))}${B('xRoads',t('rd_list'))}${B('xColors',t('c_title'))}${B('xSplash',t('sp_menu'))}${B('xKey',t('gk_menu'))}${B('bHelp',t('b_help'))}</div></details>`;}
   if(panelMode==='modes'){return `<h3><span>${t('modes_title')}</span><button id="pClose">${t('close')}</button></h3>`+
@@ -1350,7 +1350,7 @@ function closePanel(){if(panelMode==='trace'||panelMode==='scale'){tool=null;too
 panel.addEventListener('click',e=>{
   const tg=e.target.closest('button,.fl');if(!tg||tg.disabled)return;
   if(tg.id==='pMin'||tg.id==='pPeek'){panelHidden=true;renderPanel();return;}
-  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u;return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
+  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xU3'){closePanel();window.u3Open&&u3Open();return;}if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u;return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
     if(id==='bSet'){panelMode='s';renderPanel();return;}if(id==='bGuide'){panelMode='guide';renderPanel();return;}
     if(['bTop','b3d','bHelp','bAI','bPres'].includes(id)){panelMode=null;renderPanel();}$(id).click();return;}
   if(tg.dataset.mode){setMode(tg.dataset.mode);panelMode=null;renderPanel();return;}
@@ -1687,7 +1687,7 @@ Object.assign(I18N.zh,{mrt_menu:'🚇 沿线公寓比价'});Object.assign(I18N.e
 Object.assign(I18N.zh,{gk_menu:'免费 AI Key（Gemini）',gk_title:'免费 AI Key（Google Gemini）',
  gk_claude:'✅ 现在是 Claude 链接版，AI 已经连接好，不需要 Key。Key 是给离线 HTML / GitHub 版用的。',
  gk_need:'离线 HTML / GitHub 版需要一个免费的 Gemini Key，才能用 AI 建模。',
- gk_steps:'<b>拿免费 Key（3 步）</b><br>1. 打开 <b>aistudio.google.com</b>，用 Google 账号登录<br>2. 按「Get API key」→「Create API key」<br>3. 复制那串 Key（AIza 开头），贴在下面，按「保存」',
+ gk_steps:'<b>拿免费 Key（3 步）</b><br>1. 打开 <b>aistudio.google.com</b>，用 Google 账号登录<br>2. 按「Get API key」→「Create API key」<br>3. 复制那串 Key，贴在下面，按「保存」<br><span style="color:#047857">新拿的 Key 是 <b>AQ.</b> 开头，旧的是 <b>AIza</b> 开头，两种都可以用。注意：Google 地图的 Key 不能用在这里。</span>',
  gk_key:'Key',gk_model:'模型',gk_save:'保存',gk_test:'测试',gk_del:'删除 Key',gk_saved:'Key 已保存（只存在这台设备）',gk_deleted:'Key 已删除',
  gk_ok:'✅ 连接成功，可以用 AI 建模了',gk_testing:'测试中…',gk_has:'已保存 Key：{0}',gk_none:'还没有 Key',
  gk_note:'免费版有次数限制，自己用几个楼盘很够。免费版上传的图会被 Google 用来改进产品，未公开的资料要注意。Key 不会跟云端同步，也不会写进 HTML 文件。',
@@ -1695,7 +1695,7 @@ Object.assign(I18N.zh,{gk_menu:'免费 AI Key（Gemini）',gk_title:'免费 AI K
 Object.assign(I18N.en,{gk_menu:'Free AI key (Gemini)',gk_title:'Free AI key (Google Gemini)',
  gk_claude:'✅ This is the Claude link version — AI is already connected, no key needed. The key is for the offline HTML / GitHub version.',
  gk_need:'The offline HTML / GitHub version needs a free Gemini key to use AI build.',
- gk_steps:'<b>Get a free key (3 steps)</b><br>1. Open <b>aistudio.google.com</b> and sign in with Google<br>2. Tap "Get API key" → "Create API key"<br>3. Copy the key (starts with AIza), paste it below and tap Save',
+ gk_steps:'<b>Get a free key (3 steps)</b><br>1. Open <b>aistudio.google.com</b> and sign in with Google<br>2. Tap "Get API key" → "Create API key"<br>3. Copy the key, paste it below and tap Save<br>New keys start with <b>AQ.</b>, older ones with <b>AIza</b> — both work. A Google Maps key will not work here.',
  gk_key:'Key',gk_model:'Model',gk_save:'Save',gk_test:'Test',gk_del:'Delete key',gk_saved:'Key saved (on this device only)',gk_deleted:'Key deleted',
  gk_ok:'✅ Connected — AI build is ready',gk_testing:'Testing…',gk_has:'Saved key: {0}',gk_none:'No key yet',
  gk_note:'The free tier has usage limits — plenty for a few projects of your own. Images sent on the free tier may be used by Google to improve its products, so take care with unreleased material. The key is not synced to the cloud or written into the HTML file.',
@@ -1703,21 +1703,22 @@ Object.assign(I18N.en,{gk_menu:'Free AI key (Gemini)',gk_title:'Free AI key (Goo
 Object.assign(I18N.ms,{gk_menu:'Kunci AI percuma (Gemini)',gk_title:'Kunci AI percuma (Google Gemini)',
  gk_claude:'✅ Ini versi pautan Claude — AI sudah disambung, tiada kunci diperlukan. Kunci untuk versi HTML luar talian / GitHub.',
  gk_need:'Versi HTML luar talian / GitHub memerlukan kunci Gemini percuma untuk Bina AI.',
- gk_steps:'<b>Dapatkan kunci percuma (3 langkah)</b><br>1. Buka <b>aistudio.google.com</b> dan log masuk dengan Google<br>2. Tekan "Get API key" → "Create API key"<br>3. Salin kunci (bermula AIza), tampal di bawah dan tekan Simpan',
+ gk_steps:'<b>Dapatkan kunci percuma (3 langkah)</b><br>1. Buka <b>aistudio.google.com</b> dan log masuk dengan Google<br>2. Tekan "Get API key" → "Create API key"<br>3. Salin kunci, tampal di bawah dan tekan Simpan<br>Kunci baharu bermula <b>AQ.</b>, yang lama <b>AIza</b> — kedua-duanya boleh.',
  gk_key:'Kunci',gk_model:'Model',gk_save:'Simpan',gk_test:'Uji',gk_del:'Padam kunci',gk_saved:'Kunci disimpan (di peranti ini sahaja)',gk_deleted:'Kunci dipadam',
  gk_ok:'✅ Bersambung — Bina AI sedia',gk_testing:'Menguji…',gk_has:'Kunci disimpan: {0}',gk_none:'Belum ada kunci',
  gk_note:'Peringkat percuma ada had penggunaan — cukup untuk beberapa projek sendiri. Imej yang dihantar pada peringkat percuma mungkin digunakan Google untuk menambah baik produknya, jadi berhati-hati dengan bahan yang belum dilancar. Kunci tidak disegerak ke awan atau ditulis ke dalam fail HTML.',
  gk_bad:'Kunci salah atau tiada kebenaran — semak Tetapan → Kunci AI percuma',gk_open:'Sediakan kunci AI percuma',gk_using:'Guna: Google Gemini (kunci percuma)'});
 function gemKey(){try{return localStorage.getItem('prop3d-gkey')||'';}catch(e){return '';}}
-function gemModel(){try{return localStorage.getItem('prop3d-gmodel')||'gemini-2.5-flash';}catch(e){return 'gemini-2.5-flash';}}
+function gemModel(){try{return localStorage.getItem('prop3d-gmodel')||'gemini-flash-latest';}catch(e){return 'gemini-flash-latest';}}
 function AIOK(){return !!(SAMPLE||gemKey());}
 function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b);});}
 async function askGemini(prompt,o){o=o||{};const parts=[{text:prompt}];
   for(const b of (o.images||[]))parts.push({inline_data:{mime_type:b.type||'image/jpeg',data:await blobB64(b)}});
-  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(gemModel())+':generateContent?key='+encodeURIComponent(gemKey());
-  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},signal:o.signal,
-    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
-  const j=await res.json().catch(()=>({}));
+  /* key 放在 header：新的 AQ. 和旧的 AIza 两种都能用 */let res,j;
+  for(const m of [gemModel(),'gemini-flash-latest','gemini-2.5-flash'].filter((x,i,A)=>A.indexOf(x)===i)){
+    res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},signal:o.signal,
+      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+    j=await res.json().catch(()=>({}));if(res.status!==404)break;}
   if(!res.ok){const e=new Error((j.error&&j.error.message)||('HTTP '+res.status));e.code=res.status===429?'rate_limited':(res.status===400||res.status===401||res.status===403)&&/key|permission|API_KEY/i.test(e.message)?'bad_key':'';throw e;}
   const text=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
   if(o.onText)o.onText({text});return {text};}
@@ -1726,8 +1727,8 @@ function gkPanelHTML(){const k=gemKey();const m=gemModel();
   return `<h3><span>${t('gk_title')}</span><button id="pClose">${t('done')}</button></h3>
   <p class="hint" style="font-size:14px">${SAMPLE?t('gk_claude'):t('gk_need')}</p>
   <div class="sec"><p class="hint" style="font-size:14px;line-height:1.7">${t('gk_steps')}</p>
-   <div class="row"><label>${t('gk_key')}</label><input type="password" id="gkIn" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-   <div class="row"><label>${t('gk_model')}</label><select id="gkModel">${['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'].map(x=>`<option${x===m?' selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="row"><label>${t('gk_key')}</label><input type="password" id="gkIn" placeholder="AQ.… 或 AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+   <div class="row"><label>${t('gk_model')}</label><select id="gkModel">${['gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.5-pro'].map(x=>`<option${x===m?' selected':''}>${x}</option>`).join('')}</select></div>
    <p class="hint" id="gkSt" style="font-weight:600;color:var(--acc)">${k?t('gk_has','••••'+esc(k.slice(-4))):t('gk_none')}</p>
    <div class="btns"><button class="pri" id="gkSave">${t('gk_save')}</button><button id="gkTest"${k?'':' disabled'}>${t('gk_test')}</button><button class="danger" id="gkDel"${k?'':' disabled'}>${t('gk_del')}</button></div></div>
   <p class="hint">${t('gk_note')}</p>`;}
@@ -3785,6 +3786,300 @@ const _fmBuildB=fmBuildB;fmBuildB=function(b){_fmBuildB(b);try{fmUnitB(b);}catch
 const _fmDraw=fmDraw;fmDraw=function(){_fmDraw();if(S.unitNo===false||!FMU.size)return;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const b of S.buildings){const L=FMU.get(b.id);if(!L)continue;const sy=groupsScale.get(b.id)??1;if(sy<0.999)continue;const cl=flvClip(b);for(const o of L)drawM(o.m,{tex:o.tx,unlit:true,clip:cl});}gl.disable(gl.BLEND);};
 setTimeout(()=>{try{S.buildings.forEach(fmBuildB);redraw();}catch(e){}},200);
+/* ======================= 🏠 三维户型：描房间 → 3D → 方案对比 → AI 装修示意 ======================= */
+(function(){
+const U3K='prop3d-units';
+const KINDS=[['living','客厅','#fde68a'],['dining','饭厅','#fcd34d'],['master','主卧','#bfdbfe'],['bed','卧室','#c7d2fe'],['study','书房','#ddd6fe'],['kitchen','厨房','#fecaca'],
+  ['bath','厕所','#a5f3fc'],['balcony','阳台','#bbf7d0'],['yard','洗衣 / 晒衣','#d9f99d'],['corridor','走廊','#e5e7eb'],['store','储藏','#e7e5e4'],['other','其他','#f5d0fe']];
+const KC=Object.fromEntries(KINDS.map(k=>[k[0],k[2]])),KN=Object.fromEntries(KINDS.map(k=>[k[0],k[1]]));
+const STYLES=[['modern','现代简约','modern minimalist, warm wood, white walls'],['nordic','北欧','Scandinavian, light oak, soft textiles'],['japanese','日式','Japandi, natural wood, tatami tones'],['lux','轻奢','modern luxury, marble, brass accents'],['tropical','热带','Malaysian tropical modern, rattan, plants']];
+let U3={list:[]},U=null,MODE='edit',SEL=null,TOOL=null,DIRTY=0;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const E=id=>document.getElementById(id);
+const H=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function u3Load(){try{if(window.KV&&KV.ready)await KV.ready;}catch(e){}try{const o=JSON.parse(localStorage.getItem(U3K)||'null');if(o&&Array.isArray(o.list))U3=o;}catch(e){}}
+function u3Save(){clearTimeout(DIRTY);DIRTY=setTimeout(()=>{try{localStorage.setItem(U3K,JSON.stringify(U3));}catch(e){toast('储存失败：'+(e.message||e));}},300);}
+const V=()=>U&&(U.vars.find(v=>v.id===U.cur)||U.vars[0]);
+const m2=r=>U&&U.mpp?r.w*r.h*U.mpp*U.mpp:0;
+const fm2=a=>a?(a>=10?a.toFixed(0):a.toFixed(1))+' m²':'—',fsf=a=>a?Math.round(a*10.7639).toLocaleString()+' sqft':'';
+
+/* ---------- 外框 ---------- */
+const css=`#u3{position:fixed;inset:0;z-index:600;background:#f4efe6;display:none;flex-direction:column;font-family:inherit;color:#1f2937}
+#u3 .u3h{display:flex;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#0f2e25;color:#fff;flex-wrap:wrap}
+#u3 .u3h b{font-size:16px;margin-right:auto}#u3 button{border:0;border-radius:10px;padding:8px 11px;font-weight:700;font-size:14px;background:#fff;color:#0f2e25}
+#u3 button.on{background:#d9b772;color:#0f2e25}#u3 button.pri{background:#0d4a38;color:#fff}#u3 button.dg{color:#b91c1c}
+#u3 select,#u3 input{font-size:16px;padding:8px;border-radius:10px;border:1px solid #cbd5e1;background:#fff}
+#u3 .u3t{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap;align-items:center;background:#fffdf8;border-bottom:1px solid #eadfca}
+#u3 .u3m{flex:1;position:relative;min-height:0;display:flex}#u3 .u3c{flex:1;position:relative;min-width:0;touch-action:none;overflow:hidden}
+#u3 .u3c canvas{position:absolute;inset:0;width:100%;height:100%}#u3 .u3s{width:300px;max-width:42vw;overflow:auto;background:#fffdf8;border-left:1px solid #eadfca;padding:10px}
+@media (max-width:700px){#u3 .u3m{flex-direction:column}#u3 .u3s{width:auto;max-width:none;max-height:38vh;border-left:0;border-top:1px solid #eadfca}}
+#u3 .rl{display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:10px;cursor:pointer}#u3 .rl.on{background:#fef3c7}#u3 .rl i{width:16px;height:16px;border-radius:4px;border:1px solid #0003;flex:none}
+#u3 .rl span{flex:1}#u3 .rl small{color:#047857;font-weight:800;white-space:nowrap}#u3 .hint{font-size:12.5px;color:#6b5a3a;line-height:1.5}
+#u3 .chips{display:flex;flex-wrap:wrap;gap:5px}#u3 .chips button{padding:6px 9px;font-size:13px;border:2px solid var(--c);background:#fff}#u3 .chips button.on{background:var(--c)}
+#u3 .chips button.pri,#u3 button.pri{background:#0d4a38;color:#fff;border-color:#0d4a38}#u3 .chips button.pri.on{background:#d9b772;color:#0f2e25;border-color:#d9b772}
+@media (max-width:700px){#u3 .u3h{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;gap:5px}#u3 .u3h b{font-size:15px}#u3 .u3t{padding:5px 8px;gap:4px;flex-wrap:nowrap;overflow-x:auto}#u3 .u3t button{padding:6px 9px;font-size:13px;white-space:nowrap;flex:none}#u3 .u3h select{max-width:40vw}#u3 .u3h button{padding:6px 9px;font-size:13px}#u3 .u3s{max-height:42vh}}
+#u3 .lab{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:#fffffff0;border-radius:10px;padding:4px 9px;font-size:12.5px;font-weight:800;text-align:center;box-shadow:0 2px 8px #0003;white-space:nowrap;pointer-events:auto;cursor:pointer;border-left:5px solid var(--c)}
+#u3 .lab small{display:block;color:#047857;font-size:11.5px}
+#u3 .tbl{width:100%;border-collapse:collapse;font-size:13px}#u3 .tbl td,#u3 .tbl th{padding:6px 4px;border-bottom:1px solid #eee;text-align:right}#u3 .tbl td:first-child,#u3 .tbl th:first-child{text-align:left}
+#u3 .up{color:#047857;font-weight:800}#u3 .dn{color:#b91c1c;font-weight:800}
+#u3 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#u3 .gal img{width:100%;border-radius:10px;display:block}
+#u3 .empty{margin:auto;text-align:center;max-width:460px;padding:24px}#u3 .empty h2{font-size:20px;color:#0d4a38}`;
+function shell(){if(E('u3'))return;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='u3';d.innerHTML=`<div class="u3h"><button id="u3X">✕ 关闭</button><b>🏠 三维户型</b><select id="u3Sel"></select><button id="u3New">＋ 新户型</button><button id="u3Del" class="dg">🗑</button></div>
+   <div class="u3t" id="u3Var"></div><div class="u3t" id="u3Mode"><button data-m="edit">✏️ 描房间</button><button data-m="3d">🧊 3D 看</button><button data-m="cmp">🆚 方案对比</button><button data-m="ai">🛋 AI 装修示意</button></div>
+   <div class="u3m"><div class="u3c" id="u3C"><canvas id="u3G"></canvas><canvas id="u3K"></canvas><div id="u3L"></div></div><div class="u3s" id="u3S"></div></div>`;
+  document.body.appendChild(d);
+  E('u3X').onclick=close3;E('u3New').onclick=newUnit;E('u3Del').onclick=()=>{if(!U)return;if(!confirm('删除「'+U.name+'」整个户型（所有方案）？'))return;U3.list=U3.list.filter(x=>x!==U);U=U3.list[0]||null;u3Save();render();};
+  E('u3Sel').onchange=e=>{U=U3.list.find(x=>x.id===e.target.value)||null;SEL=null;render();};
+  E('u3Mode').onclick=e=>{const b=e.target.closest('[data-m]');if(b){setMode(b.dataset.m);}};
+  addEventListener('resize',()=>{if(E('u3').style.display==='flex')draw();});
+  bindEdit();bind3d();}
+async function open3(){shell();await u3Load();U=U3.list[0]||null;E('u3').style.display='flex';setMode(U&&U.vars[0]&&U.vars[0].rooms.length?'3d':'edit');}
+function close3(){E('u3').style.display='none';stopAnim();}
+window.u3Open=open3;
+function setMode(m){MODE=m;TOOL=null;stopAnim();document.querySelectorAll('#u3Mode [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));render();}
+function render(){const sel=E('u3Sel');sel.innerHTML=U3.list.map(u=>`<option value="${u.id}"${u===U?' selected':''}>${H(u.name)}</option>`).join('')||'<option>（还没有户型）</option>';
+  E('u3Del').style.display=U?'':'none';renderVar();E('u3L').innerHTML='';
+  if(!U){E('u3S').innerHTML='';E('u3C').querySelector('#u3K').style.display='none';E('u3G').style.display='none';
+    E('u3L').innerHTML=`<div class="empty" style="position:absolute;inset:0;display:flex"><div class="empty"><h2>🏠 把户型图变成 3D</h2><p class="hint" style="font-size:14px">① 放一张户型图（一个单位的平面图，网上的或拍照都可以）<br>② 描出每间房（或叫 AI 帮你描）<br>③ 按「🧊 3D 看」，每间房会立起来，有颜色、虚线框和面积</p><button class="pri" id="u3First" style="font-size:16px;padding:12px 18px">＋ 放户型图开始</button></div></div>`;
+    E('u3First').onclick=newUnit;return;}
+  E('u3K').style.display='';E('u3G').style.display=MODE==='3d'?'':'none';
+  if(MODE==='edit')renderEdit();else if(MODE==='3d')render3d();else if(MODE==='cmp')renderCmp();else renderAI();}
+function renderVar(){const el=E('u3Var');if(!U){el.innerHTML='';return;}
+  el.innerHTML=`<span class="hint" style="font-weight:800">方案：</span>${U.vars.map(v=>`<button data-v="${v.id}" class="${v.id===U.cur?'on':''}">${H(v.name)}</button>`).join('')}<button id="u3Dup">＋ 复制成新方案</button><button id="u3Ren">✏️ 改名</button>${U.vars.length>1?'<button id="u3VDel" class="dg">删这个方案</button>':''}`;
+  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>switchVar(b.dataset.v));
+  E('u3Dup').onclick=()=>{const v=V();const n={id:uid(),name:'方案 '+String.fromCharCode(65+U.vars.length),rooms:JSON.parse(JSON.stringify(v.rooms))};U.vars.push(n);U.cur=n.id;u3Save();toast('已复制成「'+n.name+'」，现在改这个方案不会动到原本的');if(MODE==='cmp')setMode('edit');else render();};
+  E('u3Ren').onclick=()=>{const v=V();const n=prompt('方案名字（例如：原版 / 客厅放大）',v.name);if(n&&n.trim()){v.name=n.trim();u3Save();renderVar();}};
+  if(E('u3VDel'))E('u3VDel').onclick=()=>{if(!confirm('删除「'+V().name+'」？'))return;U.vars=U.vars.filter(x=>x.id!==U.cur);U.cur=U.vars[0].id;u3Save();render();};}
+function switchVar(id){if(id===U.cur)return;const from=V();U.cur=id;u3Save();renderVar();if(MODE==='3d')morph(from.rooms,V().rooms);else render();}
+
+/* ---------- 新户型 ---------- */
+function newUnit(){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const url=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{const sc=Math.min(1,1600/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const nm=prompt('这个户型叫什么？（例如：A 户型 3 房 1,100 sqft）','户型 '+(U3.list.length+1))||('户型 '+(U3.list.length+1));
+    U={id:uid(),name:nm.trim(),img:c.toDataURL('image/jpeg',0.86),iw:c.width,ih:c.height,mpp:null,vars:[{id:uid(),name:'方案 A',rooms:[]}],renders:[]};U.cur=U.vars[0].id;U3.list.unshift(U);u3Save();IMGC=null;setMode('edit');
+    toast('户型图放好了。可以按「🤖 AI 帮我描」，或自己按「＋ 加房间」在图上拉框');};im.onerror=()=>toast('读不到这张图');im.src=url;};f.click();}
+
+/* ---------- 2D 编辑 ---------- */
+let IMGC=null,IMGK='';function img(){if(!U)return null;if(IMGK!==U.id){IMGC=new Image();IMGC.onload=()=>draw();IMGC.src=U.img;IMGK=U.id;}return IMGC;}
+let VT={s:1,x:0,y:0,fitFor:''};
+function fit(){const c=E('u3C'),W=c.clientWidth,Hh=c.clientHeight;const s=Math.min(W/U.iw,Hh/U.ih)*0.94;VT={s,x:(W-U.iw*s)/2,y:(Hh-U.ih*s)/2,fitFor:U.id+W+'x'+Hh};}
+const toS=(x,y)=>[VT.x+x*VT.s,VT.y+y*VT.s],toI=(x,y)=>[(x-VT.x)/VT.s,(y-VT.y)/VT.s];
+function canv(id){const c=E(id),r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height];}
+function draw(){if(!U)return;if(MODE==='edit')draw2d();else if(MODE==='3d')draw3d();else if(MODE==='cmp')drawCmp();}
+function draw2d(){const [g,W,Hh]=canv('u3K');g.clearRect(0,0,W,Hh);const im=img();if(VT.fitFor!==U.id+W+'x'+Hh)fit();
+  if(im&&im.complete)g.drawImage(im,VT.x,VT.y,U.iw*VT.s,U.ih*VT.s);
+  for(const r of V().rooms){const [x,y]=toS(r.x,r.y),w=r.w*VT.s,h=r.h*VT.s;g.fillStyle=KC[r.kind]+'b3';g.fillRect(x,y,w,h);g.setLineDash(r===SEL?[]:[6,4]);g.lineWidth=r===SEL?3:2;g.strokeStyle=r===SEL?'#b45309':'#0f2e25';g.strokeRect(x,y,w,h);g.setLineDash([]);
+    g.font='800 13px system-ui';g.textAlign='center';g.fillStyle='#0f2e25';const a=m2(r);g.fillText(r.name,x+w/2,y+h/2-(a?4:-4));if(a){g.font='700 11.5px system-ui';g.fillStyle='#047857';g.fillText(fm2(a),x+w/2,y+h/2+12);}
+    if(r===SEL){g.fillStyle='#b45309';for(const [hx,hy] of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){g.beginPath();g.arc(hx,hy,8,0,7);g.fill();}}}
+  if(CAL&&CAL.a){const a=toS(...CAL.a),b=CAL.b?toS(...CAL.b):CAL.m;if(b){g.strokeStyle='#dc2626';g.lineWidth=3;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}g.fillStyle='#dc2626';g.beginPath();g.arc(a[0],a[1],6,0,7);g.fill();}
+  if(DRAG&&DRAG.t==='new'){const a=toS(DRAG.x0,DRAG.y0),b=toS(DRAG.x1,DRAG.y1);g.setLineDash([6,4]);g.strokeStyle='#b45309';g.lineWidth=2;g.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);g.setLineDash([]);}}
+let CAL=null,DRAG=null;const PTS=new Map();let PINCH=null;
+function snapV(v,axis,skip){const T=8/VT.s;let best=v,bd=T;for(const r of V().rooms){if(r===skip)continue;for(const e of axis==='x'?[r.x,r.x+r.w]:[r.y,r.y+r.h]){const d=Math.abs(e-v);if(d<bd){bd=d;best=e;}}}return best;}
+function bindEdit(){const c=E('u3C');
+  c.addEventListener('pointerdown',e=>{if(MODE!=='edit'||!U)return;if(e.target.closest('.lab'))return;c.setPointerCapture(e.pointerId);PTS.set(e.pointerId,[e.offsetX,e.offsetY]);
+    if(PTS.size===2){DRAG=null;const P=[...PTS.values()];PINCH={d:Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1]),m:[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],vt:{...VT}};return;}
+    const [ix,iy]=toI(e.offsetX,e.offsetY);
+    if(TOOL==='cal'){if(!CAL||CAL.b)CAL={a:[ix,iy]};else{CAL.b=[ix,iy];draw();setTimeout(finishCal,30);}draw();return;}
+    if(TOOL==='add'){DRAG={t:'new',x0:snapV(ix,'x'),y0:snapV(iy,'y'),x1:ix,y1:iy};return;}
+    if(SEL){const [x,y]=toS(SEL.x,SEL.y),w=SEL.w*VT.s,h=SEL.h*VT.s;const cs=[[x,y,'nw'],[x+w,y,'ne'],[x,y+h,'sw'],[x+w,y+h,'se']];for(const [hx,hy,k] of cs)if(Math.hypot(hx-e.offsetX,hy-e.offsetY)<20){DRAG={t:'rs',k,r:{...SEL}};return;}}
+    const hit=V().rooms.slice().reverse().find(r=>ix>=r.x&&ix<=r.x+r.w&&iy>=r.y&&iy<=r.y+r.h);
+    if(hit){SEL=hit;DRAG={t:'mv',ox:ix-hit.x,oy:iy-hit.y};renderSide();draw();return;}
+    SEL=null;DRAG={t:'pan',sx:e.offsetX,sy:e.offsetY,vt:{...VT}};renderSide();draw();});
+  c.addEventListener('pointermove',e=>{if(MODE!=='edit'||!PTS.has(e.pointerId))return;PTS.set(e.pointerId,[e.offsetX,e.offsetY]);
+    if(PINCH&&PTS.size===2){const P=[...PTS.values()];const d=Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1]),m=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2];const k=d/PINCH.d;
+      VT.s=PINCH.vt.s*k;VT.x=m[0]-(PINCH.m[0]-PINCH.vt.x)*k;VT.y=m[1]-(PINCH.m[1]-PINCH.vt.y)*k;draw();return;}
+    const [ix,iy]=toI(e.offsetX,e.offsetY);if(TOOL==='cal'&&CAL&&CAL.a&&!CAL.b){CAL.m=[e.offsetX,e.offsetY];draw();return;}
+    if(!DRAG)return;
+    if(DRAG.t==='new'){DRAG.x1=snapV(ix,'x');DRAG.y1=snapV(iy,'y');draw();}
+    else if(DRAG.t==='mv'){let nx=ix-DRAG.ox,ny=iy-DRAG.oy;const sx=snapV(nx,'x',SEL),sx2=snapV(nx+SEL.w,'x',SEL),sy=snapV(ny,'y',SEL),sy2=snapV(ny+SEL.h,'y',SEL);
+      nx=sx!==nx?sx:sx2!==nx+SEL.w?sx2-SEL.w:nx;ny=sy!==ny?sy:sy2!==ny+SEL.h?sy2-SEL.h:ny;SEL.x=nx;SEL.y=ny;draw();}
+    else if(DRAG.t==='rs'){const r=DRAG.r,k=DRAG.k;let x0=r.x,y0=r.y,x1=r.x+r.w,y1=r.y+r.h;const sx=snapV(ix,'x',SEL),sy=snapV(iy,'y',SEL);if(k.includes('w'))x0=sx;if(k.includes('e'))x1=sx;if(k.includes('n'))y0=sy;if(k.includes('s'))y1=sy;
+      SEL.x=Math.min(x0,x1);SEL.y=Math.min(y0,y1);SEL.w=Math.max(4,Math.abs(x1-x0));SEL.h=Math.max(4,Math.abs(y1-y0));draw();renderSideQuick();}
+    else if(DRAG.t==='pan'){VT.x=DRAG.vt.x+e.offsetX-DRAG.sx;VT.y=DRAG.vt.y+e.offsetY-DRAG.sy;draw();}});
+  const up=e=>{if(MODE!=='edit')return;PTS.delete(e.pointerId);if(PTS.size<2)PINCH=null;if(!DRAG)return;const d=DRAG;DRAG=null;
+    if(d.t==='new'){const x=Math.min(d.x0,d.x1),y=Math.min(d.y0,d.y1),w=Math.abs(d.x1-d.x0),h=Math.abs(d.y1-d.y0);if(w*VT.s<14||h*VT.s<14){draw();return;}
+      const kind=guessKind();const r={id:uid(),kind,name:nameFor(kind),x,y,w,h};V().rooms.push(r);SEL=r;TOOL=null;u3Save();renderEdit();toast('选这间是什么房，可以改名字');return;}
+    if(d.t==='mv'||d.t==='rs'){u3Save();renderSide();}draw();};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{if(MODE!=='edit')return;e.preventDefault();const k=Math.exp(-e.deltaY*0.0015);VT.x=e.offsetX-(e.offsetX-VT.x)*k;VT.y=e.offsetY-(e.offsetY-VT.y)*k;VT.s*=k;draw();},{passive:false});}
+function guessKind(){const have=V().rooms.map(r=>r.kind);if(!have.includes('living'))return 'living';if(!have.includes('master'))return 'master';return 'bed';}
+function nameFor(kind){const n=V().rooms.filter(r=>r.kind===kind).length;return kind==='bed'?'卧室 '+(n+2):n?KN[kind]+' '+(n+1):KN[kind];}
+function finishCal(){const a=CAL.a,b=CAL.b;const px=Math.hypot(a[0]-b[0],a[1]-b[1]);const v=prompt('这条红线实际是几米？（图上有写尺寸就照写，例如 3.6）\n如果图上写 mm，例如 3600，就打 3.6','');
+  CAL=null;TOOL=null;const m=parseFloat(v);if(m>0&&px>2){U.mpp=m/px;u3Save();toast('✅ 比例尺好了：每间房的面积已经算出来');}renderEdit();}
+function renderEdit(){draw2d();renderSide();}
+function totals(rooms){let a=0;for(const r of rooms)a+=m2(r);return a;}
+function renderSideQuick(){const el=E('u3Area');if(el&&SEL)el.textContent=fm2(m2(SEL))+(m2(SEL)?' · '+fsf(m2(SEL)):'');}
+function renderSide(){const S=E('u3S');if(MODE!=='edit'||!U)return;const v=V(),tot=totals(v.rooms);
+  S.innerHTML=`<div class="chips" style="margin-bottom:8px"><button class="pri ${TOOL==='add'?'on':''}" id="u3Add">＋ 加房间</button><button id="u3AI" class="pri" style="background:#7c3aed">🤖 AI 帮我描</button></div>
+   <div class="chips" style="margin-bottom:8px"><button id="u3Cal" class="${TOOL==='cal'?'on':''}">📏 比例尺（画一条线）</button><button id="u3Sq">📐 填总面积</button></div>
+   <p class="hint">${TOOL==='add'?'👉 在图上从一个角拉到对角，就是一间房。边会自动贴齐旁边的房。':TOOL==='cal'?'👉 在图上找一个有写尺寸的墙，点两头画一条线，然后打实际长度。':U.mpp?'✅ 比例尺已设定。点房间可以拖动，拉四个角可以改大小。两指可以放大图。':'⚠ 还没有比例尺，面积算不出来。按「📏 比例尺」或「📐 填总面积」。'}</p>
+   ${SEL?`<div style="border:2px solid #d9b772;border-radius:12px;padding:8px;margin:8px 0;background:#fff">
+     <div style="display:flex;gap:6px;align-items:center"><input id="u3Nm" value="${H(SEL.name)}" style="flex:1;min-width:0"><button class="dg" id="u3Rm">🗑</button></div>
+     <div class="chips" style="margin-top:6px">${KINDS.map(k=>`<button data-k="${k[0]}" style="--c:${k[2]}" class="${SEL.kind===k[0]?'on':''}">${k[1]}</button>`).join('')}</div>
+     <p class="hint" style="margin:6px 0 0;font-weight:800" id="u3Area">${fm2(m2(SEL))}${m2(SEL)?' · '+fsf(m2(SEL)):''}</p></div>`:''}
+   <p style="font-weight:800;margin:10px 0 4px">房间（${v.rooms.length}）· 合计 ${fm2(tot)} ${tot?'· '+fsf(tot):''}</p>
+   ${v.rooms.map(r=>`<div class="rl ${r===SEL?'on':''}" data-r="${r.id}"><i style="background:${KC[r.kind]}"></i><span>${H(r.name)}</span><small>${fm2(m2(r))}</small></div>`).join('')||'<p class="hint">还没有房间。</p>'}`;
+  E('u3Add').onclick=()=>{TOOL=TOOL==='add'?null:'add';SEL=null;renderEdit();};E('u3Cal').onclick=()=>{TOOL=TOOL==='cal'?null:'cal';CAL=null;renderEdit();};
+  E('u3Sq').onclick=()=>{const px=v.rooms.reduce((a,r)=>a+r.w*r.h,0);if(!px){toast('先描好房间，才可以用总面积推算');return;}const s=parseFloat(prompt('这个户型的面积是几 sqft？（例如 1100）\n会用全部房间加起来推算比例尺',''));if(s>0){U.mpp=Math.sqrt(s/10.7639/px);u3Save();toast('✅ 已按 '+s+' sqft 推算比例尺');renderEdit();}};
+  E('u3AI').onclick=aiTrace;
+  if(SEL){E('u3Nm').oninput=e=>{SEL.name=e.target.value;u3Save();draw2d();S.querySelector(`[data-r="${SEL.id}"] span`).textContent=SEL.name;};
+    E('u3Rm').onclick=()=>{v.rooms=v.rooms.filter(r=>r!==SEL);SEL=null;u3Save();renderEdit();};
+    S.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const old=SEL.kind;SEL.kind=b.dataset.k;if(!SEL.name||SEL.name.startsWith(KN[old]))SEL.name=nameFor(SEL.kind);u3Save();renderEdit();});}
+  S.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{SEL=v.rooms.find(r=>r.id===el.dataset.r);renderEdit();});}
+
+/* ---------- 🤖 AI 帮我描（Gemini 读图，给草稿，自己再调） ---------- */
+async function aiTrace(){if(!(typeof SAMPLE!=='undefined'&&SAMPLE)&&!gemKey()){toast('先在 设定 → 免费 AI Key 放 Gemini key（AQ. 或 AIza 开头）');return;}
+  if(V().rooms.length&&!confirm('AI 会重新描这个方案的房间（原本的会被换掉），可以吗？'))return;toast('🤖 AI 正在读户型图…（大约 10–30 秒）');
+  try{const b=await (await fetch(U.img)).blob();
+    const r=await askAI(`This is a residential apartment floor plan (one unit). Detect every room/space. For each, return its bounding box as [ymin,xmin,ymax,xmax] normalized 0-1000 on this image, a short English name as printed (e.g. "Living","Bedroom 2","Master Bedroom","Kitchen","Bath","Balcony","Yard","Dining","Study"), the kind (one of: living,dining,master,bed,study,kitchen,bath,balcony,yard,corridor,store,other), and if the plan prints that room's dimensions, give width_m and depth_m in metres (convert mm). Reply ONLY JSON: {"rooms":[{"name":"","kind":"","box":[0,0,0,0],"width_m":null,"depth_m":null}],"total_sqft":null}`,{images:[b],modelTier:'complex',cache:false});
+    const d=parseJSON(r.text||'');const L=(d&&d.rooms)||[];if(!L.length){toast('AI 看不出房间，请自己描');return;}
+    const ZH={living:'客厅',dining:'饭厅',master:'主卧',bed:'卧室',study:'书房',kitchen:'厨房',bath:'厕所',balcony:'阳台',yard:'洗衣 / 晒衣',corridor:'走廊',store:'储藏',other:'其他'};const cnt={};
+    const rooms=L.map(o=>{const bx=o.box||[];const kind=KC[o.kind]?o.kind:'other';cnt[kind]=(cnt[kind]||0)+1;
+      return {id:uid(),kind,name:kind==='bed'?'卧室 '+(cnt[kind]+1):cnt[kind]>1?ZH[kind]+' '+cnt[kind]:ZH[kind],x:bx[1]/1000*U.iw,y:bx[0]/1000*U.ih,w:(bx[3]-bx[1])/1000*U.iw,h:(bx[2]-bx[0])/1000*U.ih,_wm:+o.width_m||0,_dm:+o.depth_m||0};}).filter(r=>r.w>4&&r.h>4);
+    const sc=[];rooms.forEach(r=>{if(r._wm&&r._dm){const a=r._wm/r.w,b=r._dm/r.h,c2=r._wm/r.h,d2=r._dm/r.w;sc.push(Math.abs(a-b)<Math.abs(c2-d2)?(a+b)/2:(c2+d2)/2);}delete r._wm;delete r._dm;});
+    V().rooms=rooms;if(!U.mpp&&sc.length){sc.sort((a,b)=>a-b);U.mpp=sc[sc.length>>1];}else if(!U.mpp&&d.total_sqft>0){const px=rooms.reduce((a,r)=>a+r.w*r.h,0);U.mpp=Math.sqrt(d.total_sqft/10.7639/px);}
+    SEL=null;u3Save();renderEdit();toast(`🤖 AI 描了 ${rooms.length} 间（草稿）。请检查，拉一拉对准墙${U.mpp?'':'，再设比例尺'}`);}
+  catch(e){toast('AI 失败：'+((e&&e.code==='bad_key')?'Gemini key 不对':(e.message||e)));}}
+
+/* ---------- 🧊 3D ---------- */
+let GL=null,PR=null,CAMV={yaw:-0.6,pitch:0.85,dist:14,tx:0,tz:0},ANIM=0,WALLH=2.4,MORPH=null;
+function mat(){return {per(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];},
+  look(e,c,u){const z=nrm(sub(e,c)),x=nrm(cr(u,z)),y=cr(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1];},
+  mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}};}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
+const M=mat();
+function glInit(){if(GL)return GL;const c=E('u3G');const gl=c.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:true});if(!gl)return null;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;attribute vec4 c;attribute vec2 u;uniform mat4 M;varying vec4 vc;varying vec2 vu;varying float vl;void main(){gl_Position=M*vec4(p,1.);vc=c;vu=u;vec3 L=normalize(vec3(.45,.85,.35));vl=.55+.45*max(dot(normalize(n),L),0.);}`));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec4 vc;varying vec2 vu;varying float vl;uniform sampler2D T;uniform float useT;void main(){vec4 c=vc;if(useT>.5){c=texture2D(T,vu);c.a*=vc.a;}gl_FragColor=vec4(c.rgb*(useT>.5?1.:vl),c.a);}`));
+  gl.linkProgram(p);GL=gl;PR=p;return gl;}
+const hexc=h=>{const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+function geom(rooms,k){/* k: 0..1 高度比例（动画用） */const A=[],mpp=U.mpp||0.02,cx=U.iw/2,cy=U.ih/2,Wt=0.09;
+  const P=(x,y,z,n,c)=>A.push(x,y,z,n[0],n[1],n[2],c[0],c[1],c[2],c[3],0,0);
+  const box=(x0,z0,x1,z1,y0,y1,c)=>{const v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+    const F=[[0,1,2,3,[0,0,-1]],[5,4,7,6,[0,0,1]],[4,0,3,7,[-1,0,0]],[1,5,6,2,[1,0,0]],[3,2,6,7,[0,1,0]]];
+    for(const f of F){const n=f[4],cc=f===F[4]?[c[0]*0.78,c[1]*0.78,c[2]*0.8,c[3]]:c;[[0,1,2],[0,2,3]].forEach(t=>t.forEach(i=>P(...v[f[i]],n,cc)));}};
+  for(const r of rooms){const s=r._k==null?k:r._k;if(s<=0.001)continue;const x0=(r.x-cx)*mpp,z0=(r.y-cy)*mpp,x1=(r.x+r.w-cx)*mpp,z1=(r.y+r.h-cy)*mpp;
+    const col=hexc(KC[r.kind]||'#eeeeee');box(x0,z0,x1,z1,0,0.05*s,[col[0],col[1],col[2],0.97]);
+    const h=WALLH*s,wc=[0.97,0.96,0.94,1];box(x0,z0,x1,z0+Wt,0,h,wc);box(x0,z1-Wt,x1,z1,0,h,wc);box(x0,z0,x0+Wt,z1,0,h,wc);box(x1-Wt,z0,x1,z1,0,h,wc);}
+  return A;}
+let TEX=null,TEXK='';function planTex(gl){if(TEXK===U.id&&TEX)return TEX;const im=img();if(!im||!im.complete)return null;TEX=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TEX);
+  const c=document.createElement('canvas');c.width=1024;c.height=1024;c.getContext('2d').drawImage(im,0,0,1024,1024);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);TEXK=U.id;return TEX;}
+let MVP=null,VW3=0,VH3=0;
+function draw3d(){const gl=glInit();if(!gl){E('u3L').innerHTML='<div class="empty">这台机不支援 3D</div>';return;}const c=E('u3G'),r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}VW3=r.width;VH3=r.height;
+  gl.viewport(0,0,c.width,c.height);gl.clearColor(0.957,0.937,0.902,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  const rooms=MORPH?MORPH.cur:V().rooms;const mpp=U.mpp||0.02;
+  const e=[CAMV.tx+CAMV.dist*Math.cos(CAMV.pitch)*Math.sin(CAMV.yaw),CAMV.dist*Math.sin(CAMV.pitch),CAMV.tz+CAMV.dist*Math.cos(CAMV.pitch)*Math.cos(CAMV.yaw)];
+  MVP=M.mul(M.per(0.8,r.width/r.height,0.1,500),M.look(e,[CAMV.tx,0,CAMV.tz],[0,1,0]));
+  gl.useProgram(PR);gl.uniformMatrix4fv(gl.getUniformLocation(PR,'M'),false,MVP);
+  const loc=n=>gl.getAttribLocation(PR,n);const buf=gl.createBuffer();
+  const drawArr=(A,useT)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.STREAM_DRAW);const st=48;
+    [['p',3,0],['n',3,12],['c',4,24],['u',2,40]].forEach(([n,s,o])=>{const l=loc(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,st,o);});
+    gl.uniform1f(gl.getUniformLocation(PR,'useT'),useT?1:0);gl.drawArrays(gl.TRIANGLES,0,A.length/12);};
+  const T=planTex(gl);if(T){const hw=U.iw/2*mpp,hh=U.ih/2*mpp,y=-0.01,n=[0,1,0],c=[1,1,1,0.55];const Q=[[-hw,y,-hh,0,0],[hw,y,-hh,1,0],[hw,y,hh,1,1],[-hw,y,-hh,0,0],[hw,y,hh,1,1],[-hw,y,hh,0,1]];
+    const A=[];Q.forEach(q=>A.push(q[0],q[1],q[2],...n,...c,q[3],q[4]));gl.bindTexture(gl.TEXTURE_2D,T);gl.depthMask(false);drawArr(A,true);gl.depthMask(true);}
+  drawArr(geom(rooms,1),false);gl.deleteBuffer(buf);
+  /* 虚线框 + 标签 */const [g,W,Hh]=canv('u3K');g.clearRect(0,0,W,Hh);const cx=U.iw/2,cy=U.ih/2;
+  const pj=(x,y,z)=>{const v=[x,y,z,1],o=[0,0,0,0];for(let i=0;i<4;i++)o[i]=MVP[i]*v[0]+MVP[4+i]*v[1]+MVP[8+i]*v[2]+MVP[12+i];if(o[3]<=0.01)return null;return [(o[0]/o[3]*0.5+0.5)*W,(0.5-o[1]/o[3]*0.5)*Hh];};
+  const L=E('u3L');const seen=new Set();
+  for(const r of rooms){const s=r._k==null?1:r._k;if(s<=0.05)continue;const x0=(r.x-cx)*mpp,z0=(r.y-cy)*mpp,x1=(r.x+r.w-cx)*mpp,z1=(r.y+r.h-cy)*mpp,yh=WALLH*s+0.03;
+    const C=[pj(x0,yh,z0),pj(x1,yh,z0),pj(x1,yh,z1),pj(x0,yh,z1)];if(C.every(Boolean)){g.setLineDash([7,5]);g.lineWidth=2;g.strokeStyle='#b45309';g.beginPath();C.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke();g.setLineDash([]);}
+    const p=pj((x0+x1)/2,WALLH*s+0.35,(z0+z1)/2);let el=L.querySelector(`[data-l="${r.id}"]`);if(!el){el=document.createElement('div');el.className='lab';el.dataset.l=r.id;el.onclick=()=>flyInto(r.id);L.appendChild(el);}
+    seen.add(r.id);el.style.setProperty('--c',KC[r.kind]);const a=m2(r);const ht=`${H(r.name)}${a?`<small>${fm2(a)}</small>`:''}`;if(el._h!==ht){el.innerHTML=ht;el._h=ht;}
+    if(p){el.style.display='';el.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`;el.style.opacity=s;}else el.style.display='none';}
+  L.querySelectorAll('.lab').forEach(el=>{if(!seen.has(el.dataset.l))el.remove();});}
+function frame3d(){const mpp=U.mpp||0.02;const R=V().rooms;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;(R.length?R:[{x:0,y:0,w:U.iw,h:U.ih}]).forEach(r=>{x0=Math.min(x0,r.x);x1=Math.max(x1,r.x+r.w);y0=Math.min(y0,r.y);y1=Math.max(y1,r.y+r.h);});
+  CAMV.tx=((x0+x1)/2-U.iw/2)*mpp;CAMV.tz=((y0+y1)/2-U.ih/2)*mpp;CAMV.dist=Math.max(6,Math.max(x1-x0,y1-y0)*mpp*1.35);CAMV.pitch=0.85;}
+function render3d(){const S=E('u3S');const v=V(),tot=totals(v.rooms);
+  if(!U.mpp)toast('还没有比例尺，3D 的大小是估计的。到「✏️ 描房间」设比例尺会更准');frame3d();
+  S.innerHTML=`<div class="chips" style="margin-bottom:8px"><button class="pri" id="u3Fly">▶ 飞一圈</button><button id="u3Top">⬇ 俯视</button><button id="u3Reset">⤢ 全景</button></div>
+   <p class="hint">一指拖动转方向，两指放大缩小。点房间名字，镜头会飞进那间房。</p>
+   <label class="hint" style="font-weight:800">墙高 <span id="u3WhV">${WALLH.toFixed(1)}</span> 米</label><input type="range" id="u3Wh" min="0.3" max="3" step="0.1" value="${WALLH}" style="width:100%">
+   <p style="font-weight:800;margin:10px 0 4px">${H(v.name)} · 合计 ${fm2(tot)} ${tot?'· '+fsf(tot):''}</p>
+   ${v.rooms.map(r=>`<div class="rl" data-f="${r.id}"><i style="background:${KC[r.kind]}"></i><span>${H(r.name)}</span><small>${fm2(m2(r))}</small></div>`).join('')}
+   ${U.vars.length>1?'<p class="hint" style="margin-top:8px">上面切换方案，房间会动画变过去，看得出哪里改了。</p>':''}`;
+  E('u3Fly').onclick=flyAround;E('u3Top').onclick=()=>anim({pitch:1.45},700);E('u3Reset').onclick=()=>{const o={...CAMV};frame3d();const t={...CAMV};Object.assign(CAMV,o);anim(t,700);};
+  E('u3Wh').oninput=e=>{WALLH=+e.target.value;E('u3WhV').textContent=WALLH.toFixed(1);draw3d();};
+  S.querySelectorAll('[data-f]').forEach(el=>el.onclick=()=>flyInto(el.dataset.f));requestAnimationFrame(draw3d);}
+function stopAnim(){cancelAnimationFrame(ANIM);ANIM=0;}
+function anim(to,ms,done){stopAnim();const fr={...CAMV},t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;for(const key in to)CAMV[key]=fr[key]+(to[key]-fr[key])*e;draw3d();if(k<1)ANIM=requestAnimationFrame(step);else{ANIM=0;done&&done();}};ANIM=requestAnimationFrame(step);}
+function flyAround(){stopAnim();const y0=CAMV.yaw,p0=CAMV.pitch,t0=performance.now(),D=14000;const step=t=>{const k=Math.min(1,(t-t0)/D);CAMV.yaw=y0+k*Math.PI*2;CAMV.pitch=p0+Math.sin(k*Math.PI)*-0.35;draw3d();if(k<1)ANIM=requestAnimationFrame(step);else ANIM=0;};ANIM=requestAnimationFrame(step);}
+function flyInto(id){const r=V().rooms.find(x=>x.id===id);if(!r)return;const mpp=U.mpp||0.02;anim({tx:(r.x+r.w/2-U.iw/2)*mpp,tz:(r.y+r.h/2-U.ih/2)*mpp,dist:Math.max(3.2,Math.max(r.w,r.h)*mpp*1.5),pitch:0.62},900);}
+function bind3d(){const c=E('u3C');const P=new Map();let st=null;
+  c.addEventListener('pointerdown',e=>{if(MODE!=='3d'||e.target.closest('.lab'))return;stopAnim();c.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);st={cam:{...CAMV},P:new Map(P)};});
+  c.addEventListener('pointermove',e=>{if(MODE!=='3d'||!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(!st)return;
+    if(P.size===1&&st.P.size===1){const a=[...st.P.values()][0],b=[...P.values()][0];CAMV.yaw=st.cam.yaw-(b[0]-a[0])*0.008;CAMV.pitch=Math.max(0.12,Math.min(1.5,st.cam.pitch+(b[1]-a[1])*0.006));draw3d();}
+    else if(P.size===2&&st.P.size===2){const A=[...st.P.values()],B=[...P.values()];const d0=Math.hypot(A[0][0]-A[1][0],A[0][1]-A[1][1]),d1=Math.hypot(B[0][0]-B[1][0],B[0][1]-B[1][1]);CAMV.dist=Math.max(1.5,Math.min(120,st.cam.dist*d0/d1));draw3d();}});
+  const up=e=>{P.delete(e.pointerId);st=P.size?{cam:{...CAMV},P:new Map(P)}:null;};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{if(MODE!=='3d')return;e.preventDefault();CAMV.dist=Math.max(1.5,Math.min(120,CAMV.dist*Math.exp(e.deltaY*0.0012)));draw3d();},{passive:false});}
+function morph(A,B){/* 方案切换动画：同一间房（复制来的 id 一样，或名字一样）慢慢移过去，新房长出来，没有的缩下去 */
+  const key=r=>r.id;const byA=new Map(A.map(r=>[key(r),r])),byN=new Map(A.map(r=>[r.name,r]));const pairs=[];const used=new Set();
+  B.forEach(b=>{const a=byA.get(key(b))||(!used.has(byN.get(b.name))&&byN.get(b.name));if(a){used.add(a);pairs.push([a,b]);}else pairs.push([null,b]);});A.forEach(a=>{if(!used.has(a))pairs.push([a,null]);});
+  const t0=performance.now(),D=1100;stopAnim();const step=t=>{const k=Math.min(1,(t-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    MORPH={cur:pairs.map(([a,b])=>{if(a&&b)return {...b,x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,w:a.w+(b.w-a.w)*e,h:a.h+(b.h-a.h)*e,_k:1};if(b)return {...b,_k:e};return {...a,_k:1-e};})};
+    draw3d();if(k<1)ANIM=requestAnimationFrame(step);else{ANIM=0;MORPH=null;render3d();}};ANIM=requestAnimationFrame(step);}
+
+/* ---------- 🆚 方案对比 ---------- */
+let CMPB=null;
+function renderCmp(){const S=E('u3S');if(U.vars.length<2){S.innerHTML=`<p class="hint" style="font-size:14px">要先有两个方案才可以对比。按上面「＋ 复制成新方案」，再到「✏️ 描房间」改一改（例如把客厅拉大）。</p>`;drawCmp();return;}
+  const a=V(),b=U.vars.find(v=>v.id===CMPB&&v!==a)||U.vars.find(v=>v!==a);CMPB=b.id;
+  const names=[...new Set([...a.rooms.map(r=>r.name),...b.rooms.map(r=>r.name)])];
+  const ar=n=>a.rooms.filter(r=>r.name===n).reduce((s,r)=>s+m2(r),0),br=n=>b.rooms.filter(r=>r.name===n).reduce((s,r)=>s+m2(r),0);
+  S.innerHTML=`<p class="hint" style="font-weight:800">左边：${H(a.name)}　右边：<select id="u3Cb">${U.vars.filter(v=>v!==a).map(v=>`<option value="${v.id}"${v.id===b.id?' selected':''}>${H(v.name)}</option>`).join('')}</select></p>
+   <table class="tbl"><tr><th>房间</th><th>${H(a.name)}</th><th>${H(b.name)}</th><th>差别</th></tr>
+   ${names.map(n=>{const x=ar(n),y=br(n),d=y-x;return `<tr><td>${H(n)}</td><td>${fm2(x)}</td><td>${fm2(y)}</td><td class="${Math.abs(d)<0.05?'':d>0?'up':'dn'}">${Math.abs(d)<0.05?'—':(d>0?'+':'')+d.toFixed(1)+' m²'}</td></tr>`;}).join('')}
+   <tr><th>合计</th><th>${fm2(totals(a.rooms))}</th><th>${fm2(totals(b.rooms))}</th><th></th></tr></table>
+   <div class="chips" style="margin-top:10px"><button class="pri" id="u3Play">🧊 在 3D 里切换看</button></div>`;
+  E('u3Cb').onchange=e=>{CMPB=e.target.value;renderCmp();};E('u3Play').onclick=()=>{setMode('3d');setTimeout(()=>{const cur=U.cur;U.cur=CMPB;CMPB=cur;morph(U.vars.find(v=>v.id===CMPB).rooms,V().rooms);renderVar();},400);};drawCmp();}
+function drawCmp(){const [g,W,Hh]=canv('u3K');g.clearRect(0,0,W,Hh);E('u3L').innerHTML='';if(!U)return;const a=V(),b=U.vars.find(v=>v.id===CMPB&&v!==a)||U.vars.find(v=>v!==a);const im=img();
+  const side=W>Hh;const pw=side?W/2:W,ph=side?Hh:Hh/2;
+  [[a,0],[b,1]].forEach(([v,i])=>{if(!v)return;const ox=side?i*pw:0,oy=side?0:i*ph;const s=Math.min(pw/U.iw,ph/U.ih)*0.9,x0=ox+(pw-U.iw*s)/2,y0=oy+(ph-U.ih*s)/2+8;
+    g.globalAlpha=0.45;if(im&&im.complete)g.drawImage(im,x0,y0,U.iw*s,U.ih*s);g.globalAlpha=1;
+    const other=i?a:b;for(const r of v.rooms){const o=other&&other.rooms.find(q=>q.id===r.id||q.name===r.name);const ch=!o||Math.abs(o.w*o.h-r.w*r.h)>r.w*r.h*0.03||Math.abs(o.x-r.x)>3||Math.abs(o.y-r.y)>3;
+      g.fillStyle=KC[r.kind]+(ch?'ee':'99');g.fillRect(x0+r.x*s,y0+r.y*s,r.w*s,r.h*s);g.setLineDash(ch?[]:[5,4]);g.lineWidth=ch?3:1.5;g.strokeStyle=ch?'#b45309':'#0f2e25';g.strokeRect(x0+r.x*s,y0+r.y*s,r.w*s,r.h*s);g.setLineDash([]);
+      g.font='800 12px system-ui';g.textAlign='center';g.fillStyle='#0f2e25';g.fillText(r.name,x0+(r.x+r.w/2)*s,y0+(r.y+r.h/2)*s);const ar=m2(r);if(ar){g.font='700 11px system-ui';g.fillStyle='#047857';g.fillText(fm2(ar),x0+(r.x+r.w/2)*s,y0+(r.y+r.h/2)*s+13);}}
+    g.font='800 15px system-ui';g.textAlign='left';g.fillStyle='#0d4a38';g.fillText(v.name+(i?'':'（现在）'),ox+10,oy+20);});
+  g.font='700 12px system-ui';g.fillStyle='#b45309';g.textAlign='right';g.fillText('橙色粗框 = 有改动的房间',W-10,Hh-10);}
+
+/* ---------- 🛋 AI 装修示意 ---------- */
+let AIROOM='all',AISTY='modern';
+function aiPrompt(r){const sty=STYLES.find(s=>s[0]===AISTY)||STYLES[0];const dims=r&&U.mpp?` about ${(r.w*U.mpp).toFixed(1)} m x ${(r.h*U.mpp).toFixed(1)} m`:'';
+  return r?`Photorealistic interior design render of the ${({living:'living room',dining:'dining area',master:'master bedroom',bed:'bedroom',study:'study room',kitchen:'kitchen',bath:'bathroom',balcony:'balcony',yard:'utility yard',corridor:'corridor',store:'store room'})[r.kind]||'room'}${dims} in a Malaysian high-rise condominium, ${sty[2]} style, natural daylight from the window, eye-level wide-angle shot, furnished, realistic proportions that match the attached floor plan. No text, no watermark.`
+    :`Top-down 3D furnished floor plan render (isometric dollhouse view) of the attached apartment floor plan, keep the exact room layout and walls, ${sty[2]} style furniture in every room, soft shadows, clean white background. No text labels.`;}
+function stamp(src){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');const sc=Math.min(1,1400/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+  const t='AI 示意图 · 非实景';g.font=`800 ${Math.round(c.width/34)}px system-ui`;const w=g.measureText(t).width+24,h=Math.round(c.width/34)+16;g.fillStyle='rgba(15,46,37,.82)';g.fillRect(c.width-w-12,c.height-h-12,w,h);g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,c.width-w,c.height-h/2-12);res(c.toDataURL('image/jpeg',0.86));};im.onerror=()=>res(src);im.src=src;});}
+function cropRoom(r){return new Promise(res=>{const im=img();const c=document.createElement('canvas');if(!r){c.width=U.iw;c.height=U.ih;c.getContext('2d').drawImage(im,0,0);}else{const p=Math.max(r.w,r.h)*0.25,x=Math.max(0,r.x-p),y=Math.max(0,r.y-p),w=Math.min(U.iw-x,r.w+2*p),h=Math.min(U.ih-y,r.h+2*p);c.width=w;c.height=h;c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);}c.toBlob(b=>res(b),'image/jpeg',0.9);});}
+async function aiRender(){const S=E('u3AIR');const r=AIROOM==='all'?null:V().rooms.find(x=>x.id===AIROOM);if(typeof gemKey!=='function'||!gemKey()){aiFallback(r,'还没有放 Gemini key');return;}
+  S.innerHTML='<p class="hint">🛋 AI 正在画…（大约 15–40 秒）</p>';const blob=await cropRoom(r);const b64=await blobB64(blob);let last='';
+  for(const m of ['gemini-2.5-flash-image','gemini-3.1-flash-image-preview','gemini-3-pro-image-preview']){try{
+    const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{role:'user',parts:[{text:aiPrompt(r)},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+    const j=await res.json().catch(()=>({}));if(!res.ok){last='HTTP '+res.status+' '+((j.error&&j.error.message)||'').slice(0,140);if(res.status===404)continue;if(res.status===429||res.status===403||res.status===400)continue;break;}
+    const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];const p=parts.find(x=>x.inlineData||x.inline_data);if(!p){last='AI 没有回图片';continue;}
+    const d=p.inlineData||p.inline_data;const src=await stamp('data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data);U.renders=U.renders||[];U.renders.unshift({id:uid(),src,room:r?r.name:'整个户型',style:AISTY,at:Date.now()});u3Save();renderAI();toast('✅ AI 装修示意图好了（图上会标「AI 示意图」）');return;}
+    catch(e){last=e.message||String(e);}}
+  aiFallback(r,last);}
+function aiFallback(r,why){const S=E('u3AIR');const pr=aiPrompt(r);
+  S.innerHTML=`<div style="border:2px solid #b45309;border-radius:12px;padding:10px;background:#fff7ed"><b>这把免费 key 不能直接画图</b><p class="hint">Google 的画图模型在免费 API 用不到（${H(why||'')}）。但是用 <b>Gemini 网页 / App</b> 画是免费的，照下面做：</p>
+   <p class="hint">① 按「⬇ 下载这张户型图」　② 按「📋 复制提示词」　③ 打开 Gemini，贴提示词、附上户型图，送出　④ 把画出来的图存下来，按「⬆ 放回 AI 图」</p>
+   <div class="chips"><button id="u3Dl">⬇ 下载这张户型图</button><button id="u3Cp">📋 复制提示词</button><button class="pri" id="u3Gm">打开 Gemini ↗</button><button class="pri" id="u3Up" style="background:#7c3aed">⬆ 放回 AI 图</button></div></div>`;
+  E('u3Dl').onclick=async()=>{const b=await cropRoom(r);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(U.name+(r?'-'+r.name:'')+'.jpg').replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);};
+  E('u3Cp').onclick=async()=>{try{await navigator.clipboard.writeText(pr);toast('✅ 提示词已复制');}catch(e){prompt('长按复制提示词：',pr);}};
+  E('u3Gm').onclick=()=>window.open('https://gemini.google.com/app','_blank');E('u3Up').onclick=()=>upRender(r);}
+function upRender(r){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const rd=new FileReader();rd.onload=async()=>{const src=await stamp(rd.result);U.renders=U.renders||[];U.renders.unshift({id:uid(),src,room:r?r.name:'整个户型',style:AISTY,at:Date.now()});u3Save();renderAI();toast('✅ 已放进来，图上标了「AI 示意图」');};rd.readAsDataURL(file);};f.click();}
+function renderAI(){const S=E('u3S');const [g,W,Hh]=canv('u3K');g.clearRect(0,0,W,Hh);E('u3L').innerHTML='';const v=V();
+  const R=U.renders||[];E('u3L').innerHTML=`<div style="position:absolute;inset:0;overflow:auto;padding:12px">${R.length?`<div class="gal">${R.map(x=>`<div><img src="${x.src}" alt=""><div class="hint" style="display:flex;justify-content:space-between;align-items:center"><span>${H(x.room)} · ${H((STYLES.find(s=>s[0]===x.style)||['','',''])[1])}</span><button data-rd="${x.id}" class="dg" style="padding:3px 7px">🗑</button></div></div>`).join('')}</div>`:'<div class="empty"><h2>🛋 AI 装修示意图</h2><p class="hint" style="font-size:14px">选一间房和风格，按右边「生成」。画出来的图会自动标上「AI 示意图 · 非实景」，给客户看想象的样子，不是真的装修。</p></div>'}</div>`;
+  E('u3L').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{U.renders=U.renders.filter(x=>x.id!==b.dataset.rd);u3Save();renderAI();});
+  S.innerHTML=`<p style="font-weight:800;margin:0 0 6px">画哪里？</p><select id="u3Rm2" style="width:100%"><option value="all">整个户型（3D 家具俯视）</option>${v.rooms.map(r=>`<option value="${r.id}"${AIROOM===r.id?' selected':''}>${H(r.name)}</option>`).join('')}</select>
+   <p style="font-weight:800;margin:10px 0 6px">风格</p><div class="chips">${STYLES.map(s=>`<button data-s="${s[0]}" style="--c:#d9b772" class="${AISTY===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>
+   <div class="chips" style="margin-top:10px"><button class="pri" id="u3Gen" style="background:#7c3aed">🛋 生成</button><button id="u3Up2">⬆ 放自己的 AI 图</button></div><div id="u3AIR" style="margin-top:10px"></div>
+   <p class="hint">用「设定 → 免费 AI Key」里的 Gemini key（AQ. 或 AIza 开头）。注意：Google 免费 API 通常不给画图，不行的话会教你用 Gemini 网页免费画，再放回来。</p>`;
+  E('u3Rm2').value=AIROOM;E('u3Rm2').onchange=e=>AIROOM=e.target.value;S.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{AISTY=b.dataset.s;renderAI();});
+  E('u3Gen').onclick=aiRender;E('u3Up2').onclick=()=>upRender(AIROOM==='all'?null:v.rooms.find(x=>x.id===AIROOM));}
+})();
+
 /* ======================= 🎬 展示录成视频，可以下载 / 分享 ======================= */
 Object.assign(I18N.zh,{rc_btn:'⏺ 录成视频',rc_on:'● 录影中…',rc_ready:'🎬 视频好了',rc_dl:'⬇ 下载视频',rc_share:'📤 分享（WhatsApp 等）',rc_close:'关闭',rc_no:'这个浏览器不能录视频，请用 Chrome 或新版 Safari',rc_h:'如果按「下载」没反应（Claude 链接版有时会挡），请用「分享」，或用离线 HTML / Railway 版。',rc_size:'{0} MB · {1} 秒'});
 Object.assign(I18N.en,{rc_btn:'⏺ Record video',rc_on:'● Recording…',rc_ready:'🎬 Video ready',rc_dl:'⬇ Download video',rc_share:'📤 Share (WhatsApp etc.)',rc_close:'Close',rc_no:'This browser cannot record video — use Chrome or a recent Safari',rc_h:'If Download does nothing (the Claude link sometimes blocks it), use Share, or the offline HTML / Railway version.',rc_size:'{0} MB · {1} s'});
