@@ -760,7 +760,7 @@ const CAR_SVG='<circle cx="19" cy="19" r="17" fill="#fff" stroke="#0D4A38" strok
 const WALK_SVG='<circle cx="19" cy="19" r="17" fill="#fff" stroke="#16a34a" stroke-width="2"/><circle cx="19" cy="12" r="4" fill="#16a34a"/><rect x="15" y="17" width="8" height="10" rx="3" fill="#16a34a"/><path d="M19 3 L23 8 L15 8 Z" fill="#16a34a"/>';
 function openRoutes(){if(!PLAN){openSetup();return;}const o=fromCondo();
   const near=(L,lat,lng)=>L.reduce((b,x)=>{const d=hav(lat,lng,x.lat,x.lng);return !b||d<b.d?{x,d}:b;},null);
-  const ms=o&&PLAN.stations.length?near(PLAN.stations,o.lat,o.lng):null,hw=o&&PLAN.lm?near(PLAN.lm.items.filter(x=>x.cat==='hwy'),o.lat,o.lng):null;
+  const ms=o&&PLAN.stations.length?near(PLAN.stations,o.lat,o.lng):null;let hw=o&&PLAN.lm?near(PLAN.lm.items.filter(x=>x.cat==='hwy'),o.lat,o.lng):null;if(o&&PLAN.hwy&&hav(PLAN.hwy.lat0,PLAN.hwy.lng0,o.lat,o.lng)<100)hw={x:PLAN.hwy,d:hav(o.lat,o.lng,PLAN.hwy.lat,PLAN.hwy.lng)};
   sheet('🚗 路线模拟',`<p class="hint" style="margin-top:0">${o?`起点 / 终点：<b>${esc(o.name)}</b>`:'先在地图上点一个公寓，或设一个 ⭐ 主推盘。'}</p>
    ${o?`<div class="row">${ms?`<button class="pri" id="rM">🚗 开去 ${esc(ms.x.name)} 站</button><button id="rMw">🚶 走去 ${esc(ms.x.name)} 站</button>`:''}
    ${hw?`<button class="pri" id="rH">🛣 开去大路：${esc(hw.x.name)}</button>`:`<button id="rH0">🛣 找最近的大路入口</button>`}</div>
@@ -770,7 +770,7 @@ function openRoutes(){if(!PLAN){openSetup();return;}const o=fromCondo();
   if($('rM'))$('rM').onclick=()=>routeTo({lat:ms.x.lat,lng:ms.x.lng,name:ms.x.name+' 站'},'drive');
   if($('rMw'))$('rMw').onclick=()=>routeTo({lat:ms.x.lat,lng:ms.x.lng,name:ms.x.name+' 站'},'walk');
   if($('rH'))$('rH').onclick=()=>routeTo(hw.x,'drive');
-  if($('rH0'))$('rH0').onclick=async()=>{await loadLandmarks((PLAN.lm&&PLAN.lm.r)||5000);openRoutes();};
+  if($('rH0'))$('rH0').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};
   if($('rQgo'))$('rQgo').onclick=async()=>{const q=$('rQ').value.trim();if(!q){toast('请写地址');return;}UI.rq=q;saveUI();const a=await geo(q);if(!a){toast('找不到这个地址，试试贴 Google 地图坐标');return;}routeTo(o,'drive',{lat:a[0],lng:a[1],name:q.length>18?q.slice(0,18)+'…':q});};
   $('shB').querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{closeSheetQuiet();playRoute(PLAN.routes[+b.dataset.rp]);});
   $('shB').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{PLAN.routes.splice(+b.dataset.rd,1);savePlan();openRoutes();});}
@@ -1251,6 +1251,20 @@ async function setView(v){UI.view=v;saveUI();vwUI();closeSheet();const st=starOf
     const R=(PLAN.lm&&PLAN.lm.r)||3000,d=R/111320*0.8;fitPts([[h.lat-d,h.lng-d/Math.cos(h.lat*R2)],[h.lat+d,h.lng+d/Math.cos(h.lat*R2)]]);req();return;}
   if(v==='route'){flyTo(h.lat,h.lng,15,500);ACT={c:h.k,st:h.st};setTimeout(()=>openRoutes(),300);}}
 document.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>setView(b.dataset.vw));vwUI();
+
+
+/* ===== 🛣 找最近的大路入口：只问一次（大路出口 + 高速 / 大道），很快 ===== */
+async function findHwy(o){busy(1,'正在找最近的大路入口…');try{
+  const a=`(around:%R%,${o.lat.toFixed(5)},${o.lng.toFixed(5)})`;
+  const j=await overpass(`[out:json][timeout:20];(node["highway"="motorway_junction"]${a.replace('%R%',6000)};way["highway"~"^(motorway|trunk)$"]${a.replace('%R%',3000)};);out geom tags 60;`,25000);
+  let bj=null,bw=null;
+  for(const e of j.elements||[]){const t=e.tags||{};
+    if(e.type==='node'){const d=hav(o.lat,o.lng,e.lat,e.lon);if(!bj||d<bj.d)bj={d,lat:e.lat,lng:e.lon,name:(t.name||t['name:en']||(t.ref?'出口 '+t.ref:'大路出入口'))};}
+    else if(e.geometry){const nm=t.name||t['name:en']||t.ref||'大路';for(const q of e.geometry){const d=hav(o.lat,o.lng,q.lat,q.lon);if(!bw||d<bw.d)bw={d,lat:q.lat,lng:q.lon,name:nm};}}}
+  const pick=bj&&(!bw||bj.d<bw.d*2.2)?bj:bw;busy(0);
+  if(!pick){toast('附近 6 公里内找不到大路入口',4000);return null;}
+  return {lat:pick.lat,lng:pick.lng,name:pick.name,lat0:o.lat,lng0:o.lng};}
+  catch(e){busy(0);toast('找大路失败：'+(e.message||e)+'，请再按一次',4500);return null;}}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
