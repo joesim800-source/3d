@@ -581,12 +581,21 @@ function exportCSV(){if(!PLAN||!PLAN.condos){toast('先选线路、找公寓');r
 function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}else if(ch==='"')q=true;else if(ch===','){row.push(f);f='';}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f='';}else f+=ch;}if(f||row.length){row.push(f);out.push(row);}return out.filter(r=>r.some(x=>x.trim()));}
 $('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const t=(await f.text()).replace(/^﻿/,'');const R=parseCSV(t);if(R.length<2){toast('表格是空的');return;}
   const hd=R[0].map(h=>h.trim().toLowerCase());const ix=k=>hd.indexOf(k);if(ix('name')<0){toast('表格要有 name 这一栏');return;}let up=0,add=0,miss=0;
-  R.slice(1).forEach(r=>{const nm=(r[ix('name')]||'').trim();if(!nm)return;const k=normName(nm);let c=PLAN&&PLAN.condos&&PLAN.condos.find(x=>x.k===k);
+  const Q=[];const put=(c,r)=>{const k=c.k;const d=DATA[k]||(DATA[k]={});for(const [col,key] of Object.entries(MAPK)){const i=ix(col);if(i>=0&&r[i]!==undefined&&r[i].trim()!=='')d[key]=key==='tenure'?r[i].trim():+r[i].replace(/[^\d.]/g,'');}
+    if(ix('featured')>=0)d.feat=/^(1|y|yes|true|是|⭐)$/i.test((r[ix('featured')]||'').trim());d.demo=false;const su=ix('source_url')>=0?(r[ix('source_url')]||'').split(/\s*[|;]\s*/).filter(u=>/^https?:/.test(u)):[];
+    if(su.length||ix('note')>=0)d.web={at:new Date().toISOString().slice(0,10),src:su.map(u=>({t:u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],u})),per:ix('tx_period')>=0?(r[ix('tx_period')]||'').trim():''};if(ix('note')>=0&&(r[ix('note')]||'').trim())d.note=r[ix('note')].trim();};
+  R.slice(1).forEach(r=>{const nm=(r[ix('name')]||'').trim();if(!nm)return;const k=normName(nm);let c=PLAN&&PLAN.condos&&(PLAN.condos.find(x=>x.k===k)||PLAN.condos.find(x=>condoKey(x.name)===condoKey(nm)));
     if(!c&&PLAN&&ix('lat')>=0&&+r[ix('lat')]){const la=+r[ix('lat')],lo=+r[ix('lng')];let best=null,bd=1e9;PLAN.stations.forEach(s=>{const d=hav(la,lo,s.lat,s.lng);if(d<bd){bd=d;best=s;}});
       if(best){c={k,name:nm,short:nm.slice(0,22),lat:la,lng:lo,st:best.id,dist:Math.round(bd),manual:true};PLAN.condos.push(c);add++;}}
-    if(!c){miss++;return;}const d=DATA[k]||(DATA[k]={});for(const [col,key] of Object.entries(MAPK)){const i=ix(col);if(i>=0&&r[i]!==undefined&&r[i].trim()!=='')d[key]=key==='tenure'?r[i].trim():+r[i].replace(/[^\d.]/g,'');}
-    if(ix('featured')>=0)d.feat=/^(1|y|yes|true|是|⭐)$/i.test((r[ix('featured')]||'').trim());d.demo=false;up++;});
-  saveData();savePlan();refresh();toast(`更新 ${up} 个盘${add?'，新加 '+add+' 个':''}${miss?'，'+miss+' 个对不上名字':''}`,4000);};
+    if(!c){if(PLAN)Q.push(r);else miss++;return;}put(c,r);up++;});
+  saveData();savePlan();refresh();
+  if(Q.length){busy(1,'正在找新楼盘的位置…');const notF=[];for(let i=0;i<Q.length;i++){const r=Q[i],nm=r[ix('name')].trim();busy(1,`正在找新楼盘的位置… ${i+1} / ${Q.length}`);
+      const sn=ix('station')>=0?(r[ix('station')]||'').trim().toLowerCase():'';const st=PLAN.stations.find(x=>x.name.toLowerCase()===sn)||PLAN.stations.find(x=>sn&&(x.name.toLowerCase().includes(sn)||sn.includes(x.name.toLowerCase())))||sel()[0];
+      let ll=await geoNear(nm,st);await new Promise(z=>setTimeout(z,1100));if(!ll){ll=await geoNear(nm.replace(/@.*$/,'').trim()+' '+(st?st.name:''),st);await new Promise(z=>setTimeout(z,1100));}
+      if(!ll){notF.push(nm);continue;}let best=st,bd=hav(ll[0],ll[1],st.lat,st.lng);PLAN.stations.forEach(x=>{const d=hav(ll[0],ll[1],x.lat,x.lng);if(d<bd){bd=d;best=x;}});
+      const c={k:normName(nm),name:nm,short:nm.length>22?nm.slice(0,22):nm,lat:ll[0],lng:ll[1],st:best.id,dist:Math.round(bd),manual:true};PLAN.condos.push(c);PLAN.hidden=(PLAN.hidden||[]).filter(h=>h!==c.k);put(c,r);add++;}
+    busy(0);saveData();savePlan();refresh();miss+=notF.length;if(notF.length)setTimeout(()=>{openAddCondos();setTimeout(()=>{if($('acN'))$('acN').value=notF.join('\n');if($('acR'))$('acR').innerHTML='这些在地图上找不到位置，请用 ② 在地图上点：<b>'+notF.map(esc).join('、')+'</b>';},200);},400);}
+  toast(`更新 ${up} 个盘${add?'，新加 '+add+' 个':''}${miss?'，'+miss+' 个找不到位置':''}`,4500);};
 /* 示意数字：只为了看效果，标明"示意" */
 function demoFill(){if(!PLAN||!PLAN.condos){toast('先找公寓');return;}const S=sel();let i=0;condos().forEach(c=>{const d=DATA[c.k]||(DATA[c.k]={});if(+d.ask&&!d.demo)return;const si=S.findIndex(s=>s.id===c.st),base=720-si*22+((i++*37)%120)-60;
   Object.assign(d,{ask:Math.round(base),tx:Math.random()<0.75?Math.round(base*(0.86+Math.random()*0.1)):'',txn:Math.round(3+Math.random()*20),rmin:Math.round(base*1.9/10)*10,rmax:Math.round(base*2.6/10)*10,size:850,demo:true});});
@@ -820,7 +829,7 @@ function webHTML(r){if(!r.ok)return `<p class="hint">❌ 网上找不到这个�
    <div class="hint" style="color:#b45309">AI 读网页可能会错，按来源核对一下再用。</div></div>`;}
 function webApply(c,r){const d=dOf(c);['ask','tx','txn','rmin','rmax','size','yr','units'].forEach(k=>{if(r[k])d[k]=Math.round(r[k]);});if(r.tenure)d.tenure=r.tenure;d.demo=false;
   d.web={at:new Date().toISOString().slice(0,10),src:r.src,per:r.per};saveData();}
-function webInfo(d){if(!d.web)return '';return `<p class="hint">🌐 价钱是 ${esc(d.web.at)} 网上查的${d.web.per?'（成交 '+esc(d.web.per)+'）':''}：${(d.web.src||[]).slice(0,3).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · ')||'没有来源'}</p>`;}
+function webInfo(d){if(!d.web)return d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'';return (d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'')+`<p class="hint">🌐 价钱是 ${esc(d.web.at)} 网上查的${d.web.per?'（成交 '+esc(d.web.per)+'）':''}：${(d.web.src||[]).slice(0,3).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · ')||'没有来源'}</p>`;}
 async function webOne(c){if(needKey())return;const box=$('cWebR');if(box)box.innerHTML='<p class="hint">🌐 正在网上查 '+esc(c.name)+'…（大约 10–20 秒）</p>';
   try{const r=await webAsk(c);if(!$('cWebR'))return;$('cWebR').innerHTML=webHTML(r)+(r.ok&&(r.ask||r.tx||r.rmin)?`<div class="row"><button class="pri" id="cWebOk">✅ 填进去</button></div>`:'');
     if($('cWebOk'))$('cWebOk').onclick=()=>{webApply(c,r);refresh();openCondo(c.k);toast('已填进去');};}
@@ -961,12 +970,12 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
      <td>${r.tx?'RM'+Math.round(r.tx)+(r.d.txn?'<span class="sm">'+r.d.txn+' 笔'+(r.d.web&&r.d.web.per?' · '+esc(r.d.web.per):'')+'</span>':''):'—'}</td>
      <td>${r.diff==null?'—':`<span class="${r.diff>0?'up':'dn'}">${r.diff>0?'+':''}${r.diff.toFixed(0)}%</span><span class="sm">${r.diff>0?'叫价比成交高':'叫价比成交低'}</span>`}</td>
      <td>${r.rtxt||'—'}</td><td>${r.y?r.y.toFixed(1)+'%':'—'}</td><td>${esc(r.lay)||'—'}</td><td><button data-dk="${esc(r.c.k)}" style="padding:4px 8px;color:#b91c1c">🗑</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">还没有楼盘。按「☰ 路线 → 🔎 找每个站附近的公寓」，或「＋ 加楼盘」。</p>'}
-   <div class="row" style="margin-top:10px"><button class="pri" id="tbWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 没价钱的去网上查</button><button id="tbFind">🤖 找漏掉的楼盘</button><button id="tbCsv">⬇ 导出 Excel 表</button></div>
+   <div class="row" style="margin-top:10px"><button class="pri" id="tbWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 没价钱的去网上查</button><button id="tbFind">🤖 找漏掉的楼盘</button><button id="tbCsv">⬇ 导出 Excel 表</button><button id="tbImp">⬆ 导入表格</button><button id="tbClean" style="color:#b91c1c">🧹 只留有价钱的</button></div>
    <p class="hint">「以前成交」= 真的成交价（Brickz / NAPIC）；「现在叫价」= 现在卖家开的价（iProperty / PropertyGuru）。叫价比成交高很多，表示卖家开价偏高。</p>`);
   $('shB').querySelectorAll('[data-dk]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const k=b.dataset.dk;if(!confirmTwice('rm'+k))return;const c=PLAN.condos.find(x=>x.k===k);PLAN.condos=PLAN.condos.filter(x=>x.k!==k);PLAN.hidden=[...new Set([...(PLAN.hidden||[]),k])];savePlan();refresh();toast('🗑 已删除：'+(c?c.name:''));openTable();});
   $('shB').querySelectorAll('[data-sk]').forEach(th=>th.onclick=()=>{const k=th.dataset.sk;if(k==='lay'||k==='del')return;TBS=TBS.k===k?{k,d:-TBS.d}:{k,d:1};openTable();});
   $('shB').querySelectorAll('[data-ck]').forEach(tr=>tr.onclick=()=>openCondo(tr.dataset.ck));
-  $('tbWeb').onclick=webAll;if($('tbWeb2'))$('tbWeb2').onclick=webAll;$('tbFind').onclick=webFind;$('tbCsv').onclick=exportCSV;}
+  $('tbWeb').onclick=webAll;if($('tbWeb2'))$('tbWeb2').onclick=webAll;$('tbFind').onclick=webFind;$('tbCsv').onclick=exportCSV;$('tbImp').onclick=()=>$('fileIn').click();$('tbClean').onclick=()=>{const L=condos().filter(c=>{const d=DATA[c.k]||{};return !((+d.ask||+d.tx||+d.rmin)&&!d.demo);});if(!L.length){toast('全部都有价钱');return;}if(!confirmTwice('clean'))return;const ks=new Set(L.map(c=>c.k));PLAN.condos=PLAN.condos.filter(c=>!ks.has(c.k));PLAN.hidden=[...new Set([...(PLAN.hidden||[]),...ks])];savePlan();refresh();toast(`拿掉了 ${L.length} 个没有价钱的`);openTable();};}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
