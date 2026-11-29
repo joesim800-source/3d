@@ -881,7 +881,7 @@ function mkThumb(url){return new Promise(res=>{const im=new Image();im.onload=()
 async function thumbsLoad(){if(!PLAN)return;for(const c of PLAN.condos||[]){if(THUMB[c.k])continue;let t=await IDB.get('thumb:'+c.k);if(!t){const big=await IDB.get('img:'+c.k);if(big){t=await mkThumb(big);if(t)IDB.put('thumb:'+c.k,t);}}if(t)THUMB[c.k]=t;}req();}
 setTimeout(thumbsLoad,300);
 /* ===== ← 退出：回到 Prop 3D ===== */
-$('bBack2').onclick=()=>$('bBack').click();$('bBack').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.close();return;}}catch(e){}
+$('bBack2').onclick=()=>$('bBack').click();$('bBack').onclick=()=>{
   try{if(document.referrer&&new URL(document.referrer).host===location.host&&history.length>1){history.back();return;}}catch(e){}
   location.href=/svjproperties\.win$/.test(location.hostname)?'./':'https://3d.svjproperties.win/';};
 
