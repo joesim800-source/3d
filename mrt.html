@@ -642,12 +642,19 @@ function hubLL(){const c=hubCondo();if(c)return {lat:c.lat,lng:c.lng,name:c.name
 
 /* ===== 📍 用 Google 地点找地标（Maps Demo Key 免费，不用绑卡） ===== */
 const GTYPES={mall:['shopping_mall'],sch:['school','primary_school','secondary_school','university'],hos:['hospital'],stn:['train_station','subway_station','light_rail_station'],mkt:['supermarket'],fuel:['gas_station'],park:['park']};
-async function gPlaces(types,lat,lng,r,key){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
-  try{const res=await fetch('https://places.googleapis.com/v1/places:searchNearby',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'places.displayName,places.location,places.primaryType'},
+async function gPlacesJS(types,lat,lng,r,key){const gm=await gmBase(key);const {Place}=await gm.importLibrary('places');
+  const out=await Promise.race([Place.searchNearby({fields:['displayName','location'],locationRestriction:{center:{lat,lng},radius:r},includedTypes:types,maxResultCount:20,rankPreference:'DISTANCE',language:'en',region:'my'}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Google 太久没回应')),20000))]);
+  return ((out&&out.places)||[]).map(p=>({name:p.displayName||'',lat:p.location&&p.location.lat(),lng:p.location&&p.location.lng()})).filter(p=>p.name&&p.lat!=null);}
+async function gPlacesREST(types,lat,lng,r,key){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
+  try{const res=await fetch('https://places.googleapis.com/v1/places:searchNearby?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'places.displayName,places.location,places.primaryType'},
       body:JSON.stringify({includedTypes:types,maxResultCount:20,rankPreference:'DISTANCE',languageCode:'en',locationRestriction:{circle:{center:{latitude:lat,longitude:lng},radius:r}}})});
     const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error('Google '+res.status+' '+((j.error&&j.error.status)||'')+' '+((j.error&&j.error.message)||'').slice(0,80));
     return (j.places||[]).map(p=>({name:(p.displayName&&p.displayName.text)||'',lat:p.location&&p.location.latitude,lng:p.location&&p.location.longitude})).filter(p=>p.name&&p.lat!=null);}
   catch(e){throw e.name==='AbortError'?new Error('Google 太久没回应'):e;}finally{clearTimeout(tm);}}
+let GPMODE=null;
+async function gPlaces(types,lat,lng,r,key){/* 先用 Google 地图网页版的 Place（Demo Key 支援），不行才用 REST */
+  if(GPMODE!=='rest'){try{const L=await gPlacesJS(types,lat,lng,r,key);GPMODE='js';return L;}catch(e){if(GPMODE==='js')throw e;GPMODE='rest';try{return await gPlacesREST(types,lat,lng,r,key);}catch(e2){GPMODE=null;throw new Error('网页版：'+(e.message||e).slice(0,70)+'；REST：'+(e2.message||e2).slice(0,70));}}}
+  return gPlacesREST(types,lat,lng,r,key);}
 
 let LMST=null;
 function lmReport(r){const ST=LMST||{};sheet('📍 找地标的结果',`<p class="hint" style="margin-top:0">每一种的结果（请截图给我，我就知道哪里出问题）：</p>${Object.keys(CATS).map(k=>`<div class="li"><span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${CATS[k].n}</b><small>${esc(ST[k]||'没找')}</small></div></div>`).join('')}
@@ -775,10 +782,12 @@ $('bTilt').onclick=()=>flyTo(V.lat,V.lng,V.z,450,V.pitch>30?15:58,null);
 /* ===== 📷 真实3D：Google 真实楼房（用 Prop 3D 同一把 Google key，只存在这台机） ===== */
 const GK='prop3d-gmkey';function gKey(){try{return localStorage.getItem(GK)||'';}catch(e){return '';}}
 let G3L=null;
-function g3Load(key){if(G3L)return G3L;G3L=new Promise((res,rej)=>{window.__g3cb=()=>{try{google.maps.importLibrary('maps3d').then(res,rej);}catch(e){rej(e);}};
+let GMB=null;
+function gmBase(key){if(GMB)return GMB;GMB=new Promise((res,rej)=>{if(window.google&&google.maps&&google.maps.importLibrary)return res(google.maps);window.__gmcb=()=>res(google.maps);
   window.gm_authFailure=()=>{rej(new Error('Google 不接受这把 key'));toast('Google 不接受这把 key，请检查',4000);};
-  const sc=document.createElement('script');sc.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=en&region=MY&loading=async&callback=__g3cb`;sc.async=true;sc.onerror=()=>rej(new Error('网络'));document.head.appendChild(sc);
-  setTimeout(()=>rej(new Error('太久没反应')),20000);});G3L.catch(()=>{G3L=null;});return G3L;}
+  const sc=document.createElement('script');sc.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=en&region=MY&loading=async&callback=__gmcb`;sc.async=true;sc.onerror=()=>rej(new Error('网络'));document.head.appendChild(sc);
+  setTimeout(()=>rej(new Error('Google 地图太久没反应')),20000);});GMB.catch(()=>{GMB=null;});return GMB;}
+function g3Load(key){if(G3L)return G3L;G3L=gmBase(key).then(gm=>gm.importLibrary('maps3d'));G3L.catch(()=>{G3L=null;});return G3L;}
 function g3KeySheet(){sheet('📷 真实3D（Google）',`<p class="hint" style="margin-top:0">真实3D 用 Google 的真实楼房图，需要一把 Google Maps key。<b>如果你在 Prop 3D 已经放过，这里会自动用同一把。</b></p>
   <label style="font-weight:700">Google Maps key</label><input id="g3K" type="password" autocomplete="off" placeholder="AIza…" style="width:100%;padding:10px;font-size:16px;margin:6px 0 10px;border:1px solid #ccc;border-radius:10px">
   <p class="hint">免费拿 key：<a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Google Maps Demo Key</a>。key 只存在这台机，不会上传。</p>
