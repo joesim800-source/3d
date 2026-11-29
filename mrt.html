@@ -842,7 +842,7 @@ function webHTML(r){if(!r.ok)return `<p class="hint">❌ 网上找不到这个�
   const f=(v,p,s)=>v?`${p||''}${Math.round(v).toLocaleString()}${s||''}`:'—';
   return `<div style="border:2px solid #1d4ed8;border-radius:12px;padding:10px;margin:8px 0;background:#eff6ff">
    <b>🌐 网上查到（${new Date().toLocaleDateString('zh-CN')}）</b>
-   <div class="hint" style="margin:6px 0;line-height:1.7">现在叫价：<b>${f(r.ask,'RM',' psf')}</b><br>以前成交：<b>${f(r.tx,'RM',' psf')}</b>${r.txn?' · '+r.txn+' 笔':''}${r.per?' · '+esc(r.per):''}<br>月租：<b>${r.rmin?f(r.rmin,'RM')+(r.rmax?'–'+Math.round(r.rmax):''):'—'}</b>${r.size?' · 面积约 '+Math.round(r.size)+' sqft':''}${r.tenure?' · '+esc(r.tenure):''}${r.yr?' · '+r.yr+' 年':''}</div>
+   <div class="hint" style="margin:6px 0;line-height:1.7">现在叫价：<b>${f(r.ask,'RM',' psf')}</b><br>以前成交：<b>${f(r.tx,'RM',' psf')}</b>${r.txn?' · '+r.txn+' 笔':''}${r.per?' · '+esc(r.per):''}<br>月租：<b>${r.rmin?f(r.rmin,'RM')+(r.rmax?'–'+Math.round(r.rmax):''):'—'}</b>${r.size?' · 面积约 '+Math.round(r.size)+' sqft':''}${r.tenure?' · '+esc(r.tenure):''}${r.yr?' · '+r.yr+' 年':''}${r.units?' · '+r.units+' 户':''}</div>
    ${r.note?`<div class="hint">${esc(r.note)}</div>`:''}
    <div class="hint">来源：${r.src.length?r.src.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · '):'<b style="color:#b45309">没有附来源，请小心</b>'}</div>
    <div class="hint" style="color:#b45309">AI 读网页可能会错，按来源核对一下再用。</div></div>`;}
@@ -1000,30 +1000,49 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
 /* ===== 💰 价钱搜索 key（Tavily）：专门查叫价 / 成交 / 租金；没有就用 Gemini ===== */
 function tvKey(){try{return localStorage.getItem('rcm-tvkey')||'';}catch(e){return '';}}
 async function webAsk(c){if(tvKey())return tvAsk(c);if(gemKey())return gemAsk(c);throw new Error('还没放价钱搜索 key（☰ 路线 → 💰 价钱搜索）');}
-async function tvSearch(q,domains){const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tvKey()},
-    body:JSON.stringify({query:q,search_depth:'basic',max_results:8,include_answer:false,include_domains:domains,country:'malaysia'})});
+async function tvSearch(q,domains,raw){const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tvKey()},
+    body:JSON.stringify({query:q,search_depth:'basic',max_results:raw?5:8,include_answer:false,include_raw_content:raw?'text':false,include_domains:domains,country:'malaysia'})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const m=(j.detail&&(j.detail.error||j.detail))||j.error||('HTTP '+r.status);throw new Error(r.status===401||r.status===403?'价钱搜索 key 不能用（'+String(m).slice(0,80)+'）':r.status===429||r.status===432||r.status===433?'Tavily 免费额度用完了':String(m).slice(0,120));}
-  return j.results||[];}
+  return (j.results||[]).map(x=>({...x,content:(x.content||'')+' \n '+String(x.raw_content||'').slice(0,20000)}));}
 function nmWords(n){return condoKey(n).split(' ').filter(w=>w.length>=3);}
 function aboutIt(r,c){const t=(r.title+' '+r.content+' '+r.url).toLowerCase(),W=nmWords(c.name);return W.length?W.every(w=>t.includes(w))||W.filter(w=>t.includes(w)).length>=Math.max(1,W.length-1):true;}
 function nums(txt,re,lo,hi){const out=[];let m;re.lastIndex=0;while((m=re.exec(txt))){const v=+String(m[1]).replace(/,/g,'');if(v>=lo&&v<=hi)out.push(v);}return out;}
+const N=x=>+String(x).replace(/[,\s]/g,'');
+function pagePick(t){const o={};let m;
+  if((m=t.match(/\b(Freehold|Leasehold)\b/i)))o.tenure=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
+  if((m=t.match(/(?:completed in|completion(?: year)?(?: in)?|siap(?: pada)?|year built)\s*:?\s*(19[6-9]\d|20[0-3]\d)/i)))o.yr=+m[1];
+  if((m=t.match(/(?:total of|total units:?|jumlah unit:?)\s*([\d,]{2,6})\s*(?:units)?/i))||(m=t.match(/([\d,]{2,6})\s*total units/i)))o.units=N(m[1]);
+  if((m=t.match(/median transacted price (?:is|of) RM\s?([\d,]{3,6}(?:\.\d+)?)\s*per sq/i))||(m=t.match(/median price per square foot \(PSF\) of RM\s?([\d,]{3,6})/i))||(m=t.match(/median\s*psf[^\d]{0,15}RM\s?([\d,]{3,6})/i)))o.tx=Math.round(N(m[1]));
+  if((m=t.match(/([\d,]{1,4})\s*(?:subsale\s*)?transactions/i)))o.txn=N(m[1]);
+  if((m=t.match(/price range for sale[\s\S]{0,120}?RM\s?([\d,]{3,6}(?:\.\d+)?)\s*-\s*RM\s?([\d,]{3,6}(?:\.\d+)?)\s*\/\s*sq/i)))o.askR=[N(m[1]),N(m[2])];
+  else if((m=t.match(/RM\s?([\d,]{3,5})\s*-\s*([\d,]{3,5})\s*PSF/i)))o.askR=[N(m[1]),N(m[2])];
+  if((m=t.match(/price range for rent\s*RM\s?([\d,]{3,6})\s*-\s*RM\s?([\d,]{3,6})/i))||(m=t.match(/rental price\s*RM\s?([\d\s,]{3,7})\s*-\s*RM\s?([\d\s,]{3,7})/i)))o.rentR=[N(m[1]),N(m[2])];
+  else if((m=t.match(/rental price starting from\s*RM\s?([\d,]{3,6})/i)))o.rentR=[N(m[1]),null];
+  const sz=[];const re=/(?:buil[dt]-?up(?: size)?\s*(?:is|:)?\s*|floor size of this unit[^\d]{0,30})([\d,]{3,5})\s*(?:sq\.?\s*ft|sqft|sf)/gi;while((m=re.exec(t)))sz.push(N(m[1]));if(sz.length)o.size=Math.round(med(sz.filter(x=>x>=250&&x<=6000)));
+  return o;}
 async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||'';const nm=c.name,src=[],add=r=>{if(!src.some(x=>x.u===r.url))src.push({t:r.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],u:r.url});};
-  const D1=['iproperty.com.my','propertyguru.com.my','edgeprop.my','mudah.my'],D2=['list.my','brickz.my','edgeprop.my','iproperty.com.my','myrumahbaru.com'];
-  /* ① 现在叫价 psf */
-  let R=(await tvSearch(`${nm} ${st} for sale price psf`,D1)).filter(r=>aboutIt(r,c)&&!/\/rent|for-rent|for rent/i.test(r.url+r.title));
-  let A=[];R.forEach(r=>{const v=nums(r.content,/RM\s?([\d,]{3,6}(?:\.\d+)?)\s*(?:\/\s*sq\.?\s*ft|psf|per sq)/gi,150,6000);if(v.length){A.push(...v);add(r);}});
-  const ask=A.length?Math.round(med(A)):null;await new Promise(z=>setTimeout(z,400));
-  /* ② 以前成交 psf */
-  R=(await tvSearch(`${nm} transaction price median psf`,D2)).filter(r=>aboutIt(r,c));let T=[],txn=null,per='';
-  R.forEach(r=>{const t=r.content;let v=nums(t,/median[^.]{0,80}?(?:psf|per square foot|price per sq)[^\d]{0,40}RM\s?([\d,]{3,6})/gi,150,6000);if(!v.length)v=nums(t,/median\s*psf[^\d]{0,20}RM\s?([\d,]{3,6})/gi,150,6000);if(!v.length)v=nums(t,/median transacted price of RM\s?([\d,]{3,6}) per sq/gi,150,6000);
-    if(v.length){T.push(...v);add(r);const n=t.match(/(\d{1,4})\s*(?:subsale\s*)?transactions/i);if(n&&!txn)txn=+n[1];const y=t.match(/(20\d\d)\s*[-–]\s*(20\d\d)/);if(y&&!per)per=y[1]+'-'+y[2];}});
-  const tx=T.length?Math.round(med(T)):null;await new Promise(z=>setTimeout(z,400));
+  const D1=['iproperty.com.my','propertyguru.com.my','edgeprop.my','mudah.my'],D2=['list.my','brickz.my','edgeprop.my','iproperty.com.my','myrumahbaru.com'];const out={};const take=(k,v)=>{if(v!=null&&v!==''&&!(k in out))out[k]=v;};
+  const wait=()=>new Promise(z=>setTimeout(z,400));
+  /* ① 楼盘页面：产权、完工年份、户数、叫价范围、租金范围、成交中位数 */
+  let R=(await tvSearch(`${nm} ${st} condo price tenure`,D1,true)).filter(r=>aboutIt(r,c));
+  R.sort((a,b)=>(/\/(condo|building|apartment)\/|properties-in-|condo\/in-/.test(b.url)?1:0)-(/\/(condo|building|apartment)\/|properties-in-|condo\/in-/.test(a.url)?1:0));
+  const AK=[];R.forEach(r=>{const o=pagePick(r.content);let used=false;
+    for(const k of ['tenure','yr','units','tx','txn','size'])if(o[k]!=null&&!(k in out)){out[k]=o[k];used=true;}
+    if(o.askR&&!out.askR){out.askR=o.askR.map(Math.round);used=true;}if(o.rentR&&!out.rentR){out.rentR=o.rentR;used=true;}
+    const v=nums(r.content,/RM\s?([\d,]{3,6}(?:\.\d+)?)\s*(?:\/\s*sq\.?\s*ft|psf|per sq)/gi,150,6000);if(v.length&&!/\/rent|for-rent/i.test(r.url)){AK.push(...v);used=true;}
+    if(used)add(r);});
+  await wait();
+  /* ② 真实成交 */
+  if(out.tx==null){R=(await tvSearch(`${nm} transaction price median psf`,D2,true)).filter(r=>aboutIt(r,c));
+    R.forEach(r=>{const o=pagePick(r.content);if(o.tx){take('tx',o.tx);take('txn',o.txn);const y=r.content.match(/(20\d\d)\s*[-–]\s*(20\d\d)/);if(y)take('per',y[1]+'-'+y[2]);add(r);}take('tenure',o.tenure);take('yr',o.yr);});await wait();}
   /* ③ 月租 */
-  R=(await tvSearch(`${nm} ${st} for rent RM per month`,D1)).filter(r=>aboutIt(r,c));let M=[];
-  R.forEach(r=>{const t=r.content;let v=nums(t,/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month|monthly)/gi,300,40000);const rg=t.match(/(?:rent|rental)[^.]{0,40}?RM\s?([\d,]{3,6})\s*[-–]\s*RM\s?([\d,]{3,6})/i);if(rg)v.push(+rg[1].replace(/,/g,''),+rg[2].replace(/,/g,''));v=v.filter(x=>x>=300&&x<=40000);if(v.length){M.push(...v);add(r);}});
-  M.sort((a,b)=>a-b);const rmin=M.length?M[Math.floor(M.length*0.15)]:null,rmax=M.length?M[Math.min(M.length-1,Math.floor(M.length*0.85))]:null;
-  const ok=!!(ask||tx||rmin);
-  return {ok,ask,tx,txn,per,rmin,rmax,size:null,tenure:'',yr:null,units:null,note:ok?`Tavily 搜到：叫价 ${A.length} 个数字、成交 ${T.length} 个、租金 ${M.length} 个，取中位数`:'',src:src.slice(0,6)};}
+  let M=[];if(!out.rentR){R=(await tvSearch(`${nm} ${st} for rent RM per month`,D1)).filter(r=>aboutIt(r,c));
+    R.forEach(r=>{const t=r.content;let v=nums(t,/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month|monthly)/gi,300,40000);const rg=t.match(/(?:rent|rental)[^.]{0,40}?RM\s?([\d,]{3,6})\s*[-–]\s*RM\s?([\d,]{3,6})/i);if(rg)v.push(N(rg[1]),N(rg[2]));v=v.filter(x=>x>=300&&x<=40000);if(v.length){M.push(...v);add(r);}});M.sort((a,b)=>a-b);}
+  const ask=out.askR?Math.round((out.askR[0]+out.askR[1])/2):AK.length?Math.round(med(AK)):null;
+  const rmin=out.rentR?out.rentR[0]:M.length?M[Math.floor(M.length*0.15)]:null,rmax=out.rentR?out.rentR[1]:M.length?M[Math.min(M.length-1,Math.floor(M.length*0.85))]:null;
+  const ok=!!(ask||out.tx||rmin||out.tenure);
+  const note=[out.askR?`叫价范围 RM${out.askR[0]}–${out.askR[1]} psf`:AK.length?`叫价取 ${AK.length} 个挂牌中位数`:'',out.tx?`成交中位 RM${out.tx} psf`:'',out.rentR?`租金范围来自楼盘页`:M.length?`租金取 ${M.length} 个出租广告`:''].filter(Boolean).join('；');
+  return {ok,ask,tx:out.tx||null,txn:out.txn||null,per:out.per||'',rmin,rmax,size:out.size||null,tenure:out.tenure||'',yr:out.yr||null,units:out.units||null,note,src:src.slice(0,6)};}
 
 
 /* ===== 中转站（Cloudflare Worker）：避免浏览器挡住 Tavily ===== */
