@@ -635,7 +635,10 @@ async function loadLandmarks(r){const h=hubLL();busy(1,`正在找 ${r/1000} 公�
     let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;const key=k+'|'+nm.toLowerCase();if(seen.has(key))return;seen.add(key);
     (by[k]=by[k]||[]).push({cat:k,name:nm,lat:c.lat,lng:c.lon,d:Math.round(hav(h.lat,h.lng,c.lat,c.lon))});});
   const items=[];Object.values(by).forEach(L=>{L.sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});
-  PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items};savePlan();toast(`找到 ${items.length} 个地标`);}catch(e){toast('找地标失败：'+(e.message||e),4000);}finally{busy(0);}openLandmarks();}
+  PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items};savePlan();busy(0);
+  if(!items.length){toast('这一带没有找到地标',3500);openLandmarks();return;}
+  closeSheet();const on=items.filter(x=>UI.lmOn[x.cat]);fitPts([[h.lat,h.lng],...(on.length?on:items).map(x=>[x.lat,x.lng])]);setTimeout(()=>{if(V.z<12)flyTo(V.lat,V.lng,12,500);},450);
+  toast(`📍 找到 ${items.length} 个地标，已经标在地图上（按右边 📍 看清单）`,4500);}catch(e){busy(0);toast('找地标失败：'+(e.message||e),4000);openLandmarks();}}
 function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL();
   const list=L?Object.keys(CATS).map(k=>{const it=L.items.filter(x=>x.cat===k);if(!it.length)return '';return `<details ${UI.lmOn[k]?'open':''}><summary>${CATS[k].i} ${CATS[k].n}（${it.length}）</summary>${it.map((x,i)=>`<div class="li" data-lm="${L.items.indexOf(x)}"><span style="font-size:18px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${esc(x.name)}</b><small>直线 ${(x.d/1000).toFixed(1)} 公里</small></div><button data-go="${L.items.indexOf(x)}">🚗 / 🚶</button></div>`).join('')}</details>`;}).join(''):'';
   sheet('📍 周边地标',`<p class="hint" style="margin-top:0">中心：<b>${esc(L?L.name:h.name)}</b>${hubCondo()?'':'（设一个 ⭐ 主推盘，就会以它为中心）'}</p>
@@ -652,7 +655,7 @@ function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL()
 const LME=new Map();
 function drawLm(){const L=PLAN&&PLAN.lm;if(!L||RT.on)return;const C=circ(L.lat,L.lng,L.r);pathTo(C);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='rgba(176,138,79,.9)';g.stroke();g.setLineDash([]);
   g.fillStyle='rgba(176,138,79,.06)';g.fill();}
-function placeLm(){const L=PLAN&&PLAN.lm,used=new Set(),RC=[];if(L&&!RT.on&&V.z>=11.5){L.items.forEach((x,i)=>{if(!UI.lmOn[x.cat])return;const p=toScr(x.lat,x.lng);if(p[0]<-150||p[0]>W+150||p[1]<-60||p[1]>H+60)return;const k='l'+i;used.add(k);
+function placeLm(){const L=PLAN&&PLAN.lm,used=new Set(),RC=[];if(L&&!RT.on&&V.z>=9.5){L.items.forEach((x,i)=>{if(!UI.lmOn[x.cat])return;const p=toScr(x.lat,x.lng);if(p[0]<-150||p[0]>W+150||p[1]<-60||p[1]>H+60)return;const k='l'+i;used.add(k);
     let e=LME.get(k);if(!e){e=document.createElement('div');e.className='lm';$('labs').appendChild(e);LME.set(k,e);e.addEventListener('click',ev=>{ev.stopPropagation();lmPop(i);});}
     let full=V.z>=13.6;if(full){const w=46+Math.min(24,x.name.length)*7.2,r=[p[0]-16,p[1]-19,p[0]-16+w,p[1]+19];if(RC.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))full=false;else RC.push(r);}const h=`<span>${CATS[x.cat].i}</span>${full?'<div><em>'+esc(x.name.length>24?x.name.slice(0,23)+'…':x.name)+'</em><small>'+CATS[x.cat].n+'</small></div>':''}`;if(e._h!==h){e.innerHTML=h;e._h=h;}e.classList.toggle('full',full);e.style.setProperty('--c',CATS[x.cat].c);
     e.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-16px,-16px)`;});}
@@ -843,15 +846,17 @@ function webHTML(r){if(!r.ok)return `<p class="hint">❌ 网上找不到这个�
   return `<div style="border:2px solid #1d4ed8;border-radius:12px;padding:10px;margin:8px 0;background:#eff6ff">
    <b>🌐 网上查到（${new Date().toLocaleDateString('zh-CN')}）</b>
    <div class="hint" style="margin:6px 0;line-height:1.7">现在叫价：<b>${f(r.ask,'RM',' psf')}</b><br>以前成交：<b>${f(r.tx,'RM',' psf')}</b>${r.txn?' · '+r.txn+' 笔':''}${r.per?' · '+esc(r.per):''}<br>月租：<b>${r.rmin?f(r.rmin,'RM')+(r.rmax?'–'+Math.round(r.rmax):''):'—'}</b>${r.size?' · 面积约 '+Math.round(r.size)+' sqft':''}${r.tenure?' · '+esc(r.tenure):''}${r.yr?' · '+r.yr+' 年':''}${r.units?' · '+r.units+' 户':''}</div>
-   ${r.note?`<div class="hint">${esc(r.note)}</div>`:''}
+   ${r.lay&&r.lay.length?`<div class="hint" style="margin:4px 0"><b>户型：</b>${r.lay.map(x=>`${esc(x.b)} 房${x.t?' '+esc(x.t)+' 厕':''}${x.sz?' '+x.sz+' sqft':''}${x.pr?' 售 '+fmtK(x.pr):''}${x.r?' 租 RM'+x.r:''}`).join('；')}</div>`:''}${r.note?`<div class="hint">${esc(r.note)}</div>`:''}
    <div class="hint">来源：${r.src.length?r.src.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · '):'<b style="color:#b45309">没有附来源，请小心</b>'}</div>
    <div class="hint" style="color:#b45309">AI 读网页可能会错，按来源核对一下再用。</div></div>`;}
-function webApply(c,r){const d=dOf(c);['ask','tx','txn','rmin','rmax','size','yr','units'].forEach(k=>{if(r[k])d[k]=Math.round(r[k]);});if(r.tenure)d.tenure=r.tenure;d.demo=false;
+function webApply(c,r){const d=dOf(c);if(r.lay&&r.lay.length){const L=(d.lay||[]).slice();r.lay.forEach(n=>{const e=L.find(x=>String(x.b).replace(/\s/g,'')===n.b);if(e){for(const k of ['t','sz','pr','r'])if(!e[k]&&n[k])e[k]=n[k];}else L.push(n);});L.sort((a,b)=>parseFloat(String(a.b).replace('+','.'))-parseFloat(String(b.b).replace('+','.')));d.lay=L;}['ask','tx','txn','rmin','rmax','size','yr','units'].forEach(k=>{if(r[k])d[k]=Math.round(r[k]);});if(r.tenure)d.tenure=r.tenure;d.demo=false;
   d.web={at:new Date().toISOString().slice(0,10),src:r.src,per:r.per};saveData();}
 function webInfo(d){if(!d.web)return d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'';return (d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'')+`<p class="hint">🌐 价钱是 ${esc(d.web.at)} 网上查的${d.web.per?'（成交 '+esc(d.web.per)+'）':''}：${(d.web.src||[]).slice(0,3).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · ')||'没有来源'}</p>`;}
 async function webOne(c){if(needKey(1))return;const box=$('cWebR');if(box)box.innerHTML='<p class="hint">🌐 正在网上查 '+esc(c.name)+'…（大约 10–20 秒）</p>';
-  try{const r=await webAsk(c);if(!$('cWebR'))return;$('cWebR').innerHTML=webHTML(r)+(r.ok&&(r.ask||r.tx||r.rmin)?`<div class="row"><button class="pri" id="cWebOk">✅ 填进去</button></div>`:'');
-    if($('cWebOk'))$('cWebOk').onclick=()=>{webApply(c,r);refresh();openCondo(c.k);toast('已填进去');};}
+  try{const r=await webAsk(c);if(!$('cWebR'))return;
+    if(r.ok){const before=JSON.stringify(DATA[c.k]||{});webApply(c,r);refresh();openCondo(c.k);const box=$('cWebR');if(box){box.innerHTML=webHTML(r)+`<div class="row"><span class="hint" style="align-self:center"><b style="color:#047857">✅ 已自动填进去</b></span><button id="cWebUndo">↩ 撤销</button></div>`;
+        $('cWebUndo').onclick=()=>{DATA[c.k]=JSON.parse(before);saveData();refresh();openCondo(c.k);toast('已撤销');};}toast('✅ 已自动填进去',2500);}
+    else $('cWebR').innerHTML=webHTML(r);}
   catch(e){if($('cWebR'))$('cWebR').innerHTML=`<p class="hint" style="color:#b91c1c">查不到：${esc(e.message||String(e))}</p>`;}}
 let WEBSTOP=false;
 async function webAll(){if(needKey(1))return;const L=condos().filter(c=>{const d=DATA[c.k]||{};return !d.web&&!(+d.ask&&!d.demo);});
@@ -1020,13 +1025,28 @@ function pagePick(t){const o={};let m;
   else if((m=t.match(/rental price starting from\s*RM\s?([\d,]{3,6})/i)))o.rentR=[N(m[1]),null];
   const sz=[];const re=/(?:buil[dt]-?up(?: size)?\s*(?:is|:)?\s*|floor size of this unit[^\d]{0,30})([\d,]{3,5})\s*(?:sq\.?\s*ft|sqft|sf)/gi;while((m=re.exec(t)))sz.push(N(m[1]));if(sz.length)o.size=Math.round(med(sz.filter(x=>x>=250&&x<=6000)));
   return o;}
+
+/* 从挂牌/出租广告里读户型：几房几厕、面积、售价、租金 */
+function parseLay(texts){const G={};const last=(str,re)=>{let m,o=null;const r=new RegExp(re.source,'gi');while((m=r.exec(str)))o=m;return o;};
+  const SZ=/([\d,]{3,5})\s*(?:sq\.?\s*ft|sqft|sf|kps)\b/i,RN=/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month)/i,PR=/RM\s?([\d,]{6,10}|\d{3}K)(?!\s*(?:\/\s*mo|per month|\/month|\/\s*sq|psf|per sq))/i;
+  const add=(b,t,bef,aft)=>{b=String(b).replace(/\s/g,'');if(!/^\d(\+\d)?$/.test(b)||+b[0]>6||+b[0]<1)return;const g=G[b]||(G[b]={n:0,t:[],sz:[],pr:[],r:[]});g.n++;if(t)g.t.push(+t);
+    let m=aft.match(SZ)||last(bef,SZ);if(m){const v=N(m[1]);if(v>=250&&v<=6000)g.sz.push(v);}
+    m=last(bef,RN)||aft.match(RN);if(m){const v=N(m[1]);if(v>=300&&v<=40000)g.r.push(v);}
+    else{m=last(bef,PR)||aft.match(PR);if(m){let v=/k$/i.test(m[1])?N(m[1].slice(0,-1))*1000:N(m[1]);if(v>=80000&&v<=30000000)g.pr.push(v);}}};
+  const RE=[/Beds?\s+(\d(?:\+\d)?)\s+Beds?\s+Baths?\s+(\d)\s+Baths?/gi,/(\d(?:\s*\+\s*\d)?)\s*(?:bed(?:room)?s?|rooms?|bilik(?: tidur)?|BT)\b\s*[,&]?\s*(?:(\d)\s*(?:bath(?:room)?s?|bilik air|BM)\b)?/gi,/\b(\d)r(\d)b\b/gi];
+  for(const raw of texts){const t=String(raw||'').replace(/\s+/g,' ');const H=[];
+    for(const re of RE){re.lastIndex=0;let m;while((m=re.exec(t))){if(H.some(h=>m.index<h.e&&m.index+m[0].length>h.i))continue;H.push({i:m.index,e:m.index+m[0].length,b:m[1],t:m[2]});}}
+    H.sort((a,b)=>a.i-b.i);H.forEach((h,k)=>{const pe=k?H[k-1].e:0,ns=k<H.length-1?H[k+1].i:t.length;add(h.b,h.t,t.slice(Math.max(pe,h.i-90),h.i),t.slice(h.e,Math.min(ns,h.e+200)));});}
+  const mode=a=>{if(!a.length)return '';const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];};
+  return Object.entries(G).filter(([b,g])=>g.sz.length||g.pr.length||g.r.length).sort((a,b)=>parseFloat(a[0].replace('+','.'))-parseFloat(b[0].replace('+','.')))
+    .map(([b,g])=>({b,t:mode(g.t),sz:g.sz.length?String(Math.round(med(g.sz))):'',pr:g.pr.length?String(Math.round(med(g.pr)/1000)*1000):'',r:g.r.length?String(Math.round(med(g.r)/50)*50):''})).slice(0,6);}
 async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||'';const nm=c.name,src=[],add=r=>{if(!src.some(x=>x.u===r.url))src.push({t:r.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],u:r.url});};
   const D1=['iproperty.com.my','propertyguru.com.my','edgeprop.my','mudah.my'],D2=['list.my','brickz.my','edgeprop.my','iproperty.com.my','myrumahbaru.com'];const out={};const take=(k,v)=>{if(v!=null&&v!==''&&!(k in out))out[k]=v;};
   const wait=()=>new Promise(z=>setTimeout(z,400));
   /* ① 楼盘页面：产权、完工年份、户数、叫价范围、租金范围、成交中位数 */
   let R=(await tvSearch(`${nm} ${st} condo price tenure`,D1,true)).filter(r=>aboutIt(r,c));
   R.sort((a,b)=>(/\/(condo|building|apartment)\/|properties-in-|condo\/in-/.test(b.url)?1:0)-(/\/(condo|building|apartment)\/|properties-in-|condo\/in-/.test(a.url)?1:0));
-  const AK=[];R.forEach(r=>{const o=pagePick(r.content);let used=false;
+  const TX=[];const AK=[];R.forEach(r=>{TX.push(r.content);const o=pagePick(r.content);let used=false;
     for(const k of ['tenure','yr','units','tx','txn','size'])if(o[k]!=null&&!(k in out)){out[k]=o[k];used=true;}
     if(o.askR&&!out.askR){out.askR=o.askR.map(Math.round);used=true;}if(o.rentR&&!out.rentR){out.rentR=o.rentR;used=true;}
     const v=nums(r.content,/RM\s?([\d,]{3,6}(?:\.\d+)?)\s*(?:\/\s*sq\.?\s*ft|psf|per sq)/gi,150,6000);if(v.length&&!/\/rent|for-rent/i.test(r.url)){AK.push(...v);used=true;}
@@ -1037,12 +1057,14 @@ async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||
     R.forEach(r=>{const o=pagePick(r.content);if(o.tx){take('tx',o.tx);take('txn',o.txn);const y=r.content.match(/(20\d\d)\s*[-–]\s*(20\d\d)/);if(y)take('per',y[1]+'-'+y[2]);add(r);}take('tenure',o.tenure);take('yr',o.yr);});await wait();}
   /* ③ 月租 */
   let M=[];if(!out.rentR){R=(await tvSearch(`${nm} ${st} for rent RM per month`,D1)).filter(r=>aboutIt(r,c));
-    R.forEach(r=>{const t=r.content;let v=nums(t,/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month|monthly)/gi,300,40000);const rg=t.match(/(?:rent|rental)[^.]{0,40}?RM\s?([\d,]{3,6})\s*[-–]\s*RM\s?([\d,]{3,6})/i);if(rg)v.push(N(rg[1]),N(rg[2]));v=v.filter(x=>x>=300&&x<=40000);if(v.length){M.push(...v);add(r);}});M.sort((a,b)=>a-b);}
+    R.forEach(r=>{const t=r.content;TX.push(t);let v=nums(t,/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month|monthly)/gi,300,40000);const rg=t.match(/(?:rent|rental)[^.]{0,40}?RM\s?([\d,]{3,6})\s*[-–]\s*RM\s?([\d,]{3,6})/i);if(rg)v.push(N(rg[1]),N(rg[2]));v=v.filter(x=>x>=300&&x<=40000);if(v.length){M.push(...v);add(r);}});M.sort((a,b)=>a-b);}
+  let lay=parseLay(TX);if(lay.length<2){await wait();try{const R4=(await tvSearch(`${nm} bedroom bathroom sqft`,D1)).filter(r=>aboutIt(r,c));R4.forEach(r=>{TX.push(r.content);});lay=parseLay(TX);}catch(e){}}
   const ask=out.askR?Math.round((out.askR[0]+out.askR[1])/2):AK.length?Math.round(med(AK)):null;
   const rmin=out.rentR?out.rentR[0]:M.length?M[Math.floor(M.length*0.15)]:null,rmax=out.rentR?out.rentR[1]:M.length?M[Math.min(M.length-1,Math.floor(M.length*0.85))]:null;
   const ok=!!(ask||out.tx||rmin||out.tenure);
   const note=[out.askR?`叫价范围 RM${out.askR[0]}–${out.askR[1]} psf`:AK.length?`叫价取 ${AK.length} 个挂牌中位数`:'',out.tx?`成交中位 RM${out.tx} psf`:'',out.rentR?`租金范围来自楼盘页`:M.length?`租金取 ${M.length} 个出租广告`:''].filter(Boolean).join('；');
-  return {ok,ask,tx:out.tx||null,txn:out.txn||null,per:out.per||'',rmin,rmax,size:out.size||null,tenure:out.tenure||'',yr:out.yr||null,units:out.units||null,note,src:src.slice(0,6)};}
+  if(!out.size&&lay.length){const S=lay.map(x=>+x.sz).filter(Boolean);if(S.length)out.size=Math.round(med(S));}
+  return {ok:ok||lay.length>0,ask,tx:out.tx||null,txn:out.txn||null,per:out.per||'',rmin,rmax,size:out.size||null,tenure:out.tenure||'',yr:out.yr||null,units:out.units||null,lay,note,src:src.slice(0,6)};}
 
 
 /* ===== 中转站（Cloudflare Worker）：避免浏览器挡住 Tavily ===== */
