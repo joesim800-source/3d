@@ -453,9 +453,9 @@ function openOverview(){if(!PLAN){openSetup();return;}ACT=null;const S=sel();con
    <div><small>最便宜的站</small><b style="font-size:15px">${lo?esc(lo.s.name):'—'}</b><em>${lo?'RM'+Math.round(lo.m)+' psf':''}</em></div>
    <div><small>最贵的站</small><b style="font-size:15px">${hi?esc(hi.s.name):'—'}</b><em>${hi?'RM'+Math.round(hi.m)+' psf':''}</em></div></div>
    ${ft&&fv?`<p class="hint">⭐ 主推 <b>${esc(ft.name)}</b>：RM${Math.round(fv)} psf，${(()=>{const m=stStats(ft.st).m;if(!m)return '';const p=Math.round((fv-m)/m*100);return `比本站中位${p<0?'便宜':'贵'} ${Math.abs(p)}%`;})()}</p>`:''}
-   <div class="row" style="margin:6px 0 10px"><button class="pri" id="ovAdd">＋ 加楼盘</button><button class="pri" id="ovWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 全线网上查价钱</button></div><p class="hint" style="margin:-4px 0 8px">Gemini key：${gemKey()?'<b style="color:#047857">✅ 已储存</b>':'<b style="color:#b45309">⚠ 还没放（☰ 路线 → 🤖 Gemini key）</b>'}</p><canvas class="chart" id="chart"></canvas>
+   <div class="row" style="margin:6px 0 10px"><button class="pri" id="ovAdd">＋ 加楼盘</button><button class="pri" id="ovFind" style="background:#7c3aed;border-color:#7c3aed">🤖 网上找漏掉的楼盘</button><button class="pri" id="ovWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 全线网上查价钱</button></div><p class="hint" style="margin:-4px 0 8px">Gemini key：${gemKey()?'<b style="color:#047857">✅ 已储存</b>':'<b style="color:#b45309">⚠ 还没放（☰ 路线 → 🤖 Gemini key）</b>'}</p><canvas class="chart" id="chart"></canvas>
    <p class="hint">每条 = 一个站 ${UI.radius} 米内公寓的中位 psf，条下数字是盘数。金色虚线是你的主推盘。颜色和地图一样：青便宜、橙中等、红贵（按这条线自己的价格分三档）。</p>`);
-  if($('ovAdd'))$('ovAdd').onclick=()=>openAddCondos();if($('ovWeb'))$('ovWeb').onclick=webAll;setTimeout(()=>chart(rows,fv),30);refresh(true);fitPts(S.map(s=>[s.lat,s.lng]));}
+  if($('ovAdd'))$('ovAdd').onclick=()=>openAddCondos();if($('ovWeb'))$('ovWeb').onclick=webAll;if($('ovFind'))$('ovFind').onclick=webFind;setTimeout(()=>chart(rows,fv),30);refresh(true);fitPts(S.map(s=>[s.lat,s.lng]));}
 function chart(rows,fv){const c=$('chart');if(!c)return;const dpr=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=Math.max(220,Math.min(300,w*0.6));c.style.height=h+'px';c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
   const n=rows.length,pl=40,pr=10,pt=18,pb=96,bw=(w-pl-pr)/n,mx=Math.max(...rows.map(r=>r.m),fv,1)*1.12;
   x.font='600 10px sans-serif';x.fillStyle='#6b756f';x.strokeStyle='#eee6d8';x.lineWidth=1;
@@ -884,6 +884,37 @@ setTimeout(thumbsLoad,300);
 $('bBack2').onclick=()=>$('bBack').click();$('bBack').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.close();return;}}catch(e){}
   try{if(document.referrer&&new URL(document.referrer).host===location.host&&history.length>1){history.back();return;}}catch(e){}
   location.href=/svjproperties\.win$/.test(location.hostname)?'./':'https://3d.svjproperties.win/';};
+
+
+/* ===== 🤖 网上找漏掉的楼盘（Gemini + Google 搜索），找到再一起查价钱 ===== */
+async function gemCall(prompt){let res,j;for(const m of [gemModel(),'gemini-flash-latest','gemini-2.5-flash'].filter((x,i,A)=>A.indexOf(x)===i)){
+    res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.1}})});
+    j=await res.json().catch(()=>({}));if(res.status!==404)break;}
+  if(!res.ok){const m=(j.error&&j.error.message)||('HTTP '+res.status);throw new Error(res.status===429?'Gemini 免费额度用完了，等一下再试':/key|API_KEY|permission|credential|ACCESS_TOKEN/i.test(m)?'Gemini key 不能用（'+m.slice(0,80)+'）':m);}
+  const cd=j.candidates&&j.candidates[0]||{};return ((cd.content&&cd.content.parts)||[]).map(p=>p.text||'').join('');}
+async function geoNear(name,s){try{const d=0.03,vb=[s.lng-d,s.lat+d,s.lng+d,s.lat-d].map(v=>v.toFixed(4)).join(',');
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=my&viewbox=${vb}&bounded=1&q=${encodeURIComponent(name)}`);const j=await r.json();if(j&&j.length)return [+j[0].lat,+j[0].lon];}catch(e){}return null;}
+async function webFind(){if(needKey())return;if(!PLAN)return;const S=sel(),R=UI.radius;let stop=false;const have=new Set((PLAN.condos||[]).map(c=>c.k));const F=[];
+  sheet('🤖 网上找漏掉的楼盘',`<p class="hint" style="margin-top:0">一个站一个站问 Gemini：这个站 ${R} 米内有哪些 condo / serviced apartment（包括新盘）。地图上已经有的会跳过。大约每个站 10 秒。</p>
+   <div id="wfP" class="hint"></div><div id="wfL"></div><div class="row"><button id="wfStop">⏹ 停</button><button class="pri" id="wfOk" style="display:none">✅ 把打勾的加进地图</button></div>`);
+  $('wfStop').onclick=()=>{stop=true;};
+  const show=()=>{const el=$('wfL');if(!el)return;el.innerHTML=F.map((x,i)=>`<label class="li"><input type="checkbox" data-wf="${i}" ${x.ll&&x.d<=R*1.3?'checked':''} ${x.ll?'':'disabled'} style="width:22px;height:22px"><div class="nm"><b>${esc(x.name)}</b><small>${esc(x.s.name)} 站 · ${x.ll?Math.round(x.d)+' 米'+(x.d>R*1.3?'（超过 '+R+' 米）':''):'找不到位置'}</small></div></label>`).join('')||'';
+    if($('wfOk'))$('wfOk').style.display=F.some(x=>x.ll)?'':'none';};
+  for(let i=0;i<S.length&&!stop;i++){const s=S[i];if($('wfP'))$('wfP').textContent=`正在找 ${i+1} / ${S.length}：${s.name} 站…（找到 ${F.length} 个新的）`;
+    try{const txt=await gemCall(`Use Google Search. List residential high-rise projects (condominium, apartment, serviced apartment/residence, SoHo) in Malaysia located within about ${R} metres of ${PLAN.lineName} ${s.name} station (station at lat ${s.lat.toFixed(5)}, lng ${s.lng.toFixed(5)}). Include completed and newly launched projects. Only include real projects you found in search results. Reply ONLY a JSON array: [{"name":"official project name","lat":number or null,"lng":number or null}]. If none, reply [].`);
+      const m=txt.match(/\[[\s\S]*\]/);let A=[];try{A=m?JSON.parse(m[0]):[];}catch(e){A=[];}
+      for(const o of A.slice(0,15)){const nm=String(o&&o.name||'').trim();if(!nm)continue;const k=normName(nm);if(!k||have.has(k)||F.some(x=>x.k===k))continue;
+        let ll=(+o.lat&&+o.lng&&hav(+o.lat,+o.lng,s.lat,s.lng)<R*3)?[+o.lat,+o.lng]:null;if(!ll){ll=await geoNear(nm,s);await new Promise(r=>setTimeout(r,1100));}
+        let best=s,bd=ll?hav(ll[0],ll[1],s.lat,s.lng):1e9;if(ll)S.forEach(t=>{const d=hav(ll[0],ll[1],t.lat,t.lng);if(d<bd){bd=d;best=t;}});
+        F.push({k,name:nm,ll,s:best,d:bd});}}
+    catch(e){if($('wfP'))$('wfP').textContent='❌ '+(e.message||e);if(/key/.test(e.message||''))break;if(/额度/.test(e.message||''))await new Promise(r=>setTimeout(r,30000));}
+    show();if(i<S.length-1)await new Promise(r=>setTimeout(r,6000));}
+  if($('wfP'))$('wfP').innerHTML=`找完。新的楼盘 <b>${F.length}</b> 个，打勾的是在 ${R} 米左右、找得到位置的。AI 找的名字可能有错，请看一下再加。`;show();
+  if($('wfOk'))$('wfOk').onclick=()=>{let n=0;document.querySelectorAll('[data-wf]').forEach(b=>{if(!b.checked)return;const x=F[+b.dataset.wf];if(!x||!x.ll)return;
+      PLAN.condos.push({k:x.k,name:x.name,short:x.name.length>22?x.name.slice(0,22):x.name,lat:x.ll[0],lng:x.ll[1],st:x.s.id,dist:Math.round(x.d),manual:true,src:'gemini'});n++;});
+    savePlan();refresh(true);
+    sheet('✅ 加好了',`<p>加了 <b>${n}</b> 个楼盘进地图。</p><p class="hint">下一步：查这些楼盘（和其他还没价钱的）现在的叫价、成交价、租金。</p><div class="row"><button class="pri" id="wfNext" style="background:#1d4ed8;border-color:#1d4ed8">🌐 接着查全部价钱</button><button id="wfLater">等一下</button></div>`);
+    $('wfNext').onclick=webAll;$('wfLater').onclick=()=>openOverview();};}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
