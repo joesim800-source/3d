@@ -383,8 +383,8 @@ function placeLabels(){const used=new Set(),boxes=[];
   for(const [k,e] of LAB)if(!used.has(k)){e.remove();LAB.delete(k);}}
 
 /* ========== OpenStreetMap：找线路、站、附近公寓（免费、不用 key） ========== */
-const OP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q,ms){let last;for(const u of OP){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),ms||95000);try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){last=e.name==='AbortError'?new Error('太久没回应'):e;}finally{clearTimeout(tm);}}throw last||new Error('网络');}
+const OP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+async function overpass(q,ms){let last;for(const u of OP){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),ms||95000);try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(!r.ok){if(r.status===429)await new Promise(z=>setTimeout(z,2500));throw new Error('HTTP '+r.status+(r.status===429?'（太多人用，等一下）':r.status===504?'（资料库太忙）':''));}return await r.json();}catch(e){last=e.name==='AbortError'?new Error('太久没回应'):e;}finally{clearTimeout(tm);}}throw last||new Error('网络');}
 const REGIONS={kv:{n:'巴生谷（吉隆坡 / 雪兰莪）',b:[2.75,101.30,3.40,101.95]},pg:{n:'槟城',b:[5.20,100.15,5.60,100.55]},jb:{n:'新山',b:[1.38,103.55,1.65,103.95]}};
 async function findLines(bb,rk){busy(1,'正在找这一带的火车线路…');let ok=false;try{
   const j=await overpass(`[out:json][timeout:60];relation["type"="route"]["route"~"^(subway|light_rail|monorail|train|tram)$"](${bb.join(',')});out tags;`);
@@ -629,20 +629,25 @@ function catOf(t){if(t.shop==='mall')return 'mall';if(/^(school|university|colle
   if(t.railway==='station'||t.public_transport==='station')return 'stn';if(t.highway==='motorway_junction')return 'hwy';if(t.shop==='supermarket')return 'mkt';if(t.amenity==='fuel')return 'fuel';if(t.leisure==='park')return 'park';return null;}
 function hubCondo(){const cs=condos();return cs.find(c=>(DATA[c.k]||{}).feat)||(ACT&&ACT.c&&PLAN.condos.find(c=>c.k===ACT.c))||null;}
 function hubLL(){const c=hubCondo();if(c)return {lat:c.lat,lng:c.lng,name:c.name};const m=toLL(W/2,H/2);return {lat:m[0],lng:m[1],name:'地图中心'};}
+let LMST=null;
+function lmReport(r){const ST=LMST||{};sheet('📍 找地标的结果',`<p class="hint" style="margin-top:0">每一种的结果（请截图给我，我就知道哪里出问题）：</p>${Object.keys(CATS).map(k=>`<div class="li"><span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${CATS[k].n}</b><small>${esc(ST[k]||'没找')}</small></div></div>`).join('')}
+   <p class="hint">中心：${esc((PLAN.lm&&PLAN.lm.name)||'')} · 半径 ${r/1000} 公里 · ${new Date().toTimeString().slice(0,5)}</p><div class="row"><button class="pri" id="lrAgain">🔁 用 3 公里再找一次</button><button id="lrList">📋 看找到的清单</button></div>`);
+  $('lrAgain').onclick=()=>loadLandmarks(3000);$('lrList').onclick=openLandmarks;}
 async function loadLandmarks(r){const h=hubLL();const a=`(around:${r},${h.lat.toFixed(5)},${h.lng.toFixed(5)})`;
   /* 一种一种找（每种最多 30 个、25 秒），一种找不到也不会全部失败；先找打开了的种类 */
   const Q={mall:['nwr["shop"="mall"]["name"]'],sch:['nwr["amenity"~"^(school|university|college)$"]["name"]'],hos:['nwr["amenity"="hospital"]["name"]'],stn:['node["railway"="station"]["name"]','node["public_transport"="station"]["name"]'],
     hwy:['node["highway"="motorway_junction"]'],mkt:['nwr["shop"="supermarket"]["name"]'],fuel:['nwr["amenity"="fuel"]["name"]'],park:['nwr["leisure"="park"]["name"]']};
   const order=Object.keys(CATS).sort((x,y)=>(UI.lmOn[y]?1:0)-(UI.lmOn[x]?1:0));const by={},seen=new Set(),bad=[];
   PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items:[]};closeSheet();
-  for(let n=0;n<order.length;n++){const k=order[n];busy(1,`正在找地标… ${CATS[k].i} ${CATS[k].n}（${n+1} / ${order.length}）`);
+  const ST={};for(let n=0;n<order.length;n++){const k=order[n];busy(1,`正在找地标… ${CATS[k].i} ${CATS[k].n}（${n+1} / ${order.length}）`);if(n)await new Promise(z=>setTimeout(z,900));
     try{const j=await overpass(`[out:json][timeout:25];(${Q[k].map(x=>x+a+';').join('')});out center tags 30;`,30000);
       j.elements.forEach(e=>{const t=e.tags||{},c=e.center||e;if(c.lat==null||catOf(t)!==k)return;let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;
         const key=k+'|'+nm.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:nm,lat:c.lat,lng:c.lon,d:Math.round(hav(h.lat,h.lng,c.lat,c.lon))});});
-      const items=[];Object.keys(CATS).forEach(q=>{const L=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});PLAN.lm.items=items;req();}
-    catch(e){bad.push(CATS[k].n);}}
+      const items=[];Object.keys(CATS).forEach(q=>{const L=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});PLAN.lm.items=items;ST[k]='✅ '+((by[k]||[]).length)+' 个';req();}
+    catch(e){bad.push(CATS[k].n);ST[k]='❌ '+(e.message||String(e)).slice(0,60);}}
+  LMST=ST;
   busy(0);savePlan();const items=PLAN.lm.items;
-  if(!items.length){toast(bad.length?'网络太慢，地标找不到，请再按一次「找地标」或改 3 公里':'这一带没有找到地标',4500);openLandmarks();return;}
+  if(!items.length||bad.length>=3){lmReport(r);return;}
   const on=items.filter(x=>UI.lmOn[x.cat]);fitPts([[h.lat,h.lng],...(on.length?on:items).map(x=>[x.lat,x.lng])]);setTimeout(()=>{if(V.z<12)flyTo(V.lat,V.lng,12,500);},450);
   toast(`📍 找到 ${items.length} 个地标，已经标在地图上${bad.length?'（'+bad.join('、')+' 太慢没找到，可以再找一次）':''}`,5000);}
 function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL();
@@ -651,9 +656,9 @@ function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL()
    <div class="row"><span class="seg">${[3000,5000].map(r=>`<button data-lr="${r}" class="${L&&L.r===r?'on':''}">${r/1000} 公里</button>`).join('')}</span><button class="pri" id="lmGo">🔎 ${L?'重新找':'找地标'}</button></div>
    <p class="hint">按种类开关地图上的图标（每种一个颜色）：</p><div class="row">${Object.entries(CATS).map(([k,c])=>`<button data-lc="${k}" class="lmc ${UI.lmOn[k]?'on':''}" style="--c:${c.c}">${c.i} ${c.n}</button>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button id="lmBl" class="${UI.blink?'on':''}">✨ 标签闪一闪：${UI.blink?'开':'关'}</button></div>${list}
-   <p class="hint">地标来自免费的 OpenStreetMap，距离是直线。按「🚗 开过去」会画出真的马路路线并模拟开车。</p>`);
+   ${LMST?'<div class="row"><button id="lmSt">🩺 看上次找地标的结果</button></div>':''}<p class="hint">地标来自免费的 OpenStreetMap，距离是直线。按「🚗 开过去」会画出真的马路路线并模拟开车。</p>`);
   let R=(L&&L.r)||5000;$('shB').querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{R=+b.dataset.lr;$('shB').querySelectorAll('[data-lr]').forEach(x=>x.classList.toggle('on',x===b));});
-  $('lmGo').onclick=()=>loadLandmarks(R);$('lmBl').onclick=()=>{UI.blink=!UI.blink;saveUI();document.body.classList.toggle('blink',UI.blink);openLandmarks();};
+  $('lmGo').onclick=()=>loadLandmarks(R);if($('lmSt'))$('lmSt').onclick=()=>lmReport(R);$('lmBl').onclick=()=>{UI.blink=!UI.blink;saveUI();document.body.classList.toggle('blink',UI.blink);openLandmarks();};
   $('shB').querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{const k=b.dataset.lc;UI.lmOn[k]=UI.lmOn[k]?0:1;saveUI();b.classList.toggle('on',!!UI.lmOn[k]);req();});
   $('shB').querySelectorAll('[data-go]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();lmPop(+b.dataset.go);});
   $('shB').querySelectorAll('[data-lm]').forEach(e=>e.onclick=()=>{const x=PLAN.lm.items[+e.dataset.lm];flyVis(x.lat,x.lng,Math.max(15,V.z));});
@@ -1113,11 +1118,13 @@ let PLACE=null;
 async function openModels(){if(!PLAN){openSetup();return;}const P=p3Projects(),L=PLAN.models||[];
   sheet('🏗 放我的 Prop 3D 模型',`<p class="hint" style="margin-top:0">选一个你在 Prop 3D 储存的项目，再在地图上点要放的位置。只放「自己的楼」和裙楼（邻居的楼卫星图本来就有）。</p>
    ${P.map(p=>`<div class="li"><div class="nm"><b>${esc(p.name||p.id)}</b><small>${p.upd?new Date(p.upd).toLocaleDateString('zh-CN'):''}</small></div><button class="pri" data-pp="${esc(p.id)}">📍 放到地图</button></div>`).join('')}
-   ${L.length?`<p style="font-weight:800;margin:14px 0 6px">已经放在地图上的</p>${L.map(m=>`<div class="li"><div class="nm"><b>${esc(m.name)}</b><small>方向 ${Math.round(m.rot||0)}° · 大小 ${Math.round((m.scale||1)*100)}%</small></div><button data-me="${esc(m.id)}">✏️ 调整</button><button data-md="${esc(m.id)}">🗑</button></div>`).join('')}`:''}`);
+   ${L.length?`<p style="font-weight:800;margin:14px 0 6px">已经放在地图上的</p>${L.map(m=>`<div class="li"><div class="nm"><b>${esc(m.name)}</b><small>方向 ${Math.round(m.rot||0)}° · 大小 ${Math.round((m.scale||1)*100)}%</small></div><button data-me="${esc(m.id)}">✏️ 调整</button><button data-md="${esc(m.id)}" style="color:#b91c1c">🗑 删除</button></div>`).join('')}`:''}`);
   $('shB').querySelectorAll('[data-pp]').forEach(b=>b.onclick=async()=>{const id=b.dataset.pp;const st=await p3State(id);if(!st||!(st.buildings||[]).some(x=>x.type==='own')){toast('这个项目里没有自己的楼（own）');return;}
     const p=P.find(x=>x.id===id);PLACE={pid:id,name:p&&p.name||id,s:st};closeSheet();toast('👆 在地图上点要放模型的位置',4000);document.body.classList.add('placing');});
   $('shB').querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>modelEdit(b.dataset.me));
-  $('shB').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(!confirmTwice('md'+b.dataset.md))return;PLAN.models=PLAN.models.filter(m=>m.id!==b.dataset.md);MODELS=MODELS.filter(m=>m.id!==b.dataset.md);savePlan();req();openModels();});}
+  $('shB').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(!confirmTwice('md'+b.dataset.md)){b.textContent='⚠ 再按一次';return;}modelDel(b.dataset.md);openModels();toast('🗑 模型已删除');});}
+function modelDel(id){PLAN.models=(PLAN.models||[]).filter(m=>m.id!==id);MODELS=MODELS.filter(m=>m.id!==id);savePlan();req();}
+mp.addEventListener('click',e=>{if(PLACE||GMOV||!PLAN||!(PLAN.models||[]).length)return;let hit=null,bd=60;for(const m of PLAN.models){const p=toScr(m.lat,m.lng,20);const d=Math.hypot(p[0]-e.clientX,p[1]-e.clientY);if(p[2]>0&&d<bd){bd=d;hit=m;}}if(hit){e.stopImmediatePropagation();modelEdit(hit.id);}},true);
 mp.addEventListener('click',e=>{if(!PLACE||GMOV)return;e.stopImmediatePropagation();const ll=toLL(e.clientX,e.clientY);const id='m'+Date.now();
   PLAN.models=PLAN.models||[];PLAN.models.push({id,pid:PLACE.pid,name:PLACE.name,lat:ll[0],lng:ll[1],rot:0,scale:1});MODELS.push({id,s:PLACE.s,_dirty:true});PLACE=null;document.body.classList.remove('placing');savePlan();
   if(!UI.d3)setD3(true);else req();if(V.z<16.5)flyTo(ll[0],ll[1],17,600,null,null);modelEdit(id);},true);
@@ -1127,7 +1134,8 @@ function modelEdit(id){const M=(PLAN.models||[]).find(m=>m.id===id);if(!M)return
    <p style="font-weight:800;margin:6px 0">方向（现在 <span id="meR">${Math.round(M.rot)}</span>°）</p><div class="row"><button data-r="-15">⟲ 15°</button><button data-r="-2">⟲ 2°</button><button data-r="2">⟳ 2°</button><button data-r="15">⟳ 15°</button></div>
    <p style="font-weight:800;margin:10px 0 6px">移动（每次 5 米）</p><div class="row"><button data-m="0,5">⬆ 北</button><button data-m="0,-5">⬇ 南</button><button data-m="-5,0">⬅ 西</button><button data-m="5,0">➡ 东</button></div>
    <p style="font-weight:800;margin:10px 0 6px">大小（现在 <span id="meS">${Math.round((M.scale||1)*100)}</span>%，Prop 3D 比例尺准就用 100%）</p><div class="row"><button data-s="-0.05">－ 5%</button><button data-s="0.05">＋ 5%</button><button data-s="0">回到 100%</button></div>
-   <div class="row" style="margin-top:12px"><button id="meMove">👆 重新点位置</button><button class="pri" id="meOk">✅ 好了</button></div>`);
+   <div class="row" style="margin-top:12px"><button id="meMove">👆 重新点位置</button><button id="meDel" style="color:#b91c1c;border-color:#fca5a5">🗑 删除这个模型</button><button class="pri" id="meOk">✅ 好了</button></div>`);
+  $('meDel').onclick=()=>{if(!confirmTwice('md'+id)){$('meDel').textContent='⚠ 再按一次就删除';return;}modelDel(id);closeSheet();toast('🗑 模型已删除');};
   $('shB').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{M.rot=((M.rot||0)+ +b.dataset.r+360)%360;$('meR').textContent=Math.round(M.rot);savePlan();req();});
   $('shB').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [e,n]=b.dataset.m.split(',').map(Number);mv(e,n);});
   $('shB').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const d=+b.dataset.s;M.scale=d?Math.max(0.3,Math.min(3,(M.scale||1)+d)):1;$('meS').textContent=Math.round(M.scale*100);savePlan();req();});
