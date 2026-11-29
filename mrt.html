@@ -72,6 +72,14 @@ body.show #bBack{display:block;bottom:calc(env(safe-area-inset-bottom) + 26px);l
 .tb td:nth-child(2),.tb th:nth-child(2){text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis}.tb tr:nth-child(even) td{background:#faf6ee}.tb tr:nth-child(even) td:first-child{background:#f6f0e4}.tb td b{color:#0D4A38}.tb .dn{color:#047857}.tb .up{color:#b91c1c}.tb .sm{display:block;font-size:10.5px;color:#8a7a5c;font-weight:600}
 body.placing #map{cursor:crosshair}body.placing #map::after{content:"👆 点地图放模型";position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#0f2e25e6;color:#fff;padding:10px 16px;border-radius:14px;font:800 15px var(--sans);pointer-events:none;z-index:20}
 body.focus #strip,body.focus .lnp,body.focus #lnPick{display:none!important}
+#rpt{display:none;position:fixed;inset:0;z-index:300;background:#f4efe6;overflow:auto;-webkit-overflow-scrolling:touch}
+#rpt .rbar2{position:sticky;top:0;display:flex;gap:8px;flex-wrap:wrap;padding:10px max(12px,env(safe-area-inset-left));background:#0f2e25;z-index:2}#rpt .rbar2 button{background:#fff;border:0;border-radius:10px;padding:9px 12px;font-weight:800}
+#rpt .rpg{max-width:820px;margin:0 auto;padding:18px 16px 40px;background:#fff;min-height:100%}#rpt .rhd{display:flex;gap:14px;align-items:center;border-bottom:3px solid #D9B772;padding-bottom:12px}#rpt .rhd img{width:110px;height:110px;object-fit:cover;border-radius:12px}
+#rpt .rk{font:800 11px var(--sans);letter-spacing:.14em;color:#b45309}#rpt h1{font:700 24px var(--serif,Georgia);color:#0D4A38;margin:2px 0 6px}#rpt .rhd p{margin:2px 0;font-size:13px;color:#4b5563}
+#rpt h2{font:800 16px var(--sans);margin:18px 0 6px;padding:6px 10px;border-left:6px solid var(--c);background:#faf6ee;border-radius:6px}
+#rpt table{width:100%;border-collapse:collapse;font-size:13px}#rpt th{text-align:left;background:#0f2e25;color:#fff;padding:7px 6px;font-weight:700}#rpt td{padding:7px 6px;border-bottom:1px solid #eee;vertical-align:top}#rpt td small{display:block;color:#047857;font-weight:800}
+#rpt .rft{font-size:11px;color:#8a7a5c;margin-top:16px}
+@media print{body>*:not(#rpt){display:none!important}#rpt{position:static;background:#fff;overflow:visible}#rpt .noprint{display:none!important}#rpt .rpg{padding:0}}
 #mt{position:fixed;left:10px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}#mt .seg{background:#fff;box-shadow:0 2px 8px #0002}
 #tools{position:fixed;right:10px;z-index:9;display:flex;flex-direction:column;gap:6px}
 #tools button{width:42px;height:42px;padding:0;font-size:18px;border-radius:12px;box-shadow:0 2px 8px #0002}
@@ -498,7 +506,7 @@ function openCondo(k,edit){const c=PLAN.condos.find(x=>x.k===k);if(!c)return;ACT
    <div><small>真实成交中位</small><b>${+d.tx?'RM'+Math.round(d.tx):'—'}</b><em>${+d.tx?'psf · '+(d.txn||'?')+' 笔':'暂无成交 / 新盘'}</em></div>
    <div><small>月租</small><b>${+d.rmin?'RM'+d.rmin+(+d.rmax?'–'+d.rmax:''):'—'}</b><em>${y?'回报率约 '+y.toFixed(1)+'%':'填面积可算回报率'}</em></div>
    <div><small>叫价 vs 成交</small><b style="font-size:15px">${gapTxt(d)||'—'}</b><em>${d.tenure?esc(d.tenure):''}${d.yr?' · '+d.yr+' 年':''}${d.units?' · '+d.units+' 户':''}</em></div></div>
-   <div class="row"><button class="${d.feat?'on':'gold'}" id="cFt">${d.feat?'⭐ 已是主推（再按取消）':'⭐ 设为主推'}</button><button id="cRm" style="color:#b91c1c;border-color:#fca5a5">🗑 删除这个盘</button></div><div class="row" style="margin-top:8px"><button class="pri" id="cFocus" style="background:#b45309;border-color:#b45309;width:100%">🎯 展示这个盘：只看周边 5 公里</button></div>
+   <div class="row"><button class="${d.feat?'on':'gold'}" id="cFt">${d.feat?'⭐ 已是主推（再按取消）':'⭐ 设为主推'}</button><button id="cRm" style="color:#b91c1c;border-color:#fca5a5">🗑 删除这个盘</button></div><div class="row" style="margin-top:8px"><button class="pri" id="cFocus" style="background:#b45309;border-color:#b45309">🎯 展示这个盘：只看周边 5 公里</button><button class="pri" id="cRpt" style="background:#7c3aed;border-color:#7c3aed">📄 周边报告</button></div>
    <div class="row" style="margin-top:8px"><button class="pri" id="cWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 网上查价钱</button><span class="hint" style="align-self:center">${tvKey()?'<b style="color:#047857">✅ 用 Tavily</b>':gemKey()?'<b style="color:#047857">✅ 用 Gemini</b>':'<b style="color:#b45309">⚠ 还没放 key</b>'}</span></div>${webInfo(d)}<div id="cWebR"></div>
    <div class="row" style="margin-top:8px"><a class="btn" href="${ipUrl(c,'sale')}" target="_blank" rel="noopener">🏷 iProperty 买卖价 ↗</a><a class="btn" href="${ipUrl(c,'rent')}" target="_blank" rel="noopener">🔑 iProperty 租金 ↗</a></div>
    <div class="row" style="margin-top:8px"><button class="pri" id="cDrv">🚗 开车去 ${esc(s.name||'')} 站</button><button id="cWlk">🚶 走路去 ${esc(s.name||'')} 站</button></div>
@@ -520,7 +528,7 @@ function openCondo(k,edit){const c=PLAN.condos.find(x=>x.k===k);if(!c)return;ACT
     <label>地图短名</label><input type="text" id="fShort" value="${esc(c.short||'')}">
    </div><div class="row"><button class="pri" id="cSave">储存</button></div></details>`);
   $('cLm').onclick=()=>{ACT={c:k,st:c.st};openLandmarks();};const og={lat:c.lat,lng:c.lng,name:c.short||c.name},sd={lat:s.lat,lng:s.lng,name:(s.name||'')+' 站'};if($('cDrv'))$('cDrv').onclick=()=>{ACT={c:k,st:c.st};routeTo(sd,'drive',og);};if($('cWlk'))$('cWlk').onclick=()=>{ACT={c:k,st:c.st};routeTo(sd,'walk',og);};$('cRt').onclick=()=>{ACT={c:k,st:c.st};openRoutes();};
-  layEdit(d.lay||[]);phShow(k);$('phAdd').onclick=()=>phPick(k);$('phDel').onclick=async()=>{await IDB.del('img:'+k);await IDB.del('thumb:'+k);delete THUMB[k];req();phShow(k);toast('照片已拿掉');};$('cWeb').onclick=()=>webOne(c);$('cFocus').onclick=()=>focusOn(c.k);$('cFt').onclick=()=>{const was=!!d.feat;PLAN.condos.forEach(x=>{if(DATA[x.k])DATA[x.k].feat=false;});d.feat=!was;saveData();openCondo(k);};
+  layEdit(d.lay||[]);phShow(k);$('phAdd').onclick=()=>phPick(k);$('phDel').onclick=async()=>{await IDB.del('img:'+k);await IDB.del('thumb:'+k);delete THUMB[k];req();phShow(k);toast('照片已拿掉');};$('cWeb').onclick=()=>webOne(c);$('cFocus').onclick=()=>focusOn(c.k);$('cRpt').onclick=()=>openReportPick(c);$('cFt').onclick=()=>{const was=!!d.feat;PLAN.condos.forEach(x=>{if(DATA[x.k])DATA[x.k].feat=false;});d.feat=!was;saveData();openCondo(k);};
   $('cSave').onclick=()=>{const n=id=>{const v=$(id).value.trim();return v===''?'':+v;};Object.assign(d,{ask:n('fAsk'),tx:n('fTx'),txn:n('fTxn'),rmin:n('fRmin'),rmax:n('fRmax'),size:n('fSize'),units:n('fUnits'),yr:n('fYr'),tenure:$('fTen').value.trim(),demo:false});d.lay=layRead();
     c.short=$('fShort').value.trim()||c.short;saveData();savePlan();toast('已储存');openCondo(k);};
   const rm=()=>{if(!confirmTwice('rm'+k))return;PLAN.condos=PLAN.condos.filter(x=>x.k!==k);PLAN.hidden=[...new Set([...(PLAN.hidden||[]),k])];if(ACT&&ACT.c===k)ACT=null;savePlan();closeSheet();refresh();toast('🗑 已删除：'+c.name+'（重新找公寓也不会再出现）',3500);};if($('cRm'))$('cRm').onclick=rm;if($('cDel'))$('cDel').onclick=rm;if($('cHide'))$('cHide').onclick=rm;
@@ -646,13 +654,13 @@ function hubLL(){const c=hubCondo();if(c)return {lat:c.lat,lng:c.lng,name:c.name
 /* ===== 📍 用 Google 地点找地标（Maps Demo Key 免费，不用绑卡） ===== */
 const GTYPES={mall:['shopping_mall'],sch:['primary_school','secondary_school','school','university'],hos:['hospital'],stn:['train_station','subway_station','light_rail_station'],mkt:['supermarket','hypermarket'],fuel:['gas_station'],park:['park','national_park']};
 async function gPlacesJS(types,lat,lng,r,key){const gm=await gmBase(key);const {Place}=await gm.importLibrary('places');
-  const out=await Promise.race([Place.searchNearby({fields:['displayName','location'],locationRestriction:{center:{lat,lng},radius:r},includedPrimaryTypes:types,maxResultCount:10,rankPreference:'POPULARITY',language:'en',region:'my'}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Google 太久没回应')),20000))]);
-  return ((out&&out.places)||[]).map(p=>({name:p.displayName||'',lat:p.location&&p.location.lat(),lng:p.location&&p.location.lng()})).filter(p=>p.name&&p.lat!=null);}
+  const out=await Promise.race([Place.searchNearby({fields:['displayName','location','primaryType'],locationRestriction:{center:{lat,lng},radius:r},includedPrimaryTypes:types,maxResultCount:10,rankPreference:'POPULARITY',language:'en',region:'my'}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Google 太久没回应')),20000))]);
+  return ((out&&out.places)||[]).map(p=>({name:p.displayName||'',pt:p.primaryType||'',lat:p.location&&p.location.lat(),lng:p.location&&p.location.lng()})).filter(p=>p.name&&p.lat!=null);}
 async function gPlacesREST(types,lat,lng,r,key){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
   try{const res=await fetch('https://places.googleapis.com/v1/places:searchNearby?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'places.displayName,places.location,places.primaryType'},
       body:JSON.stringify({includedPrimaryTypes:types,maxResultCount:10,rankPreference:'POPULARITY',languageCode:'en',locationRestriction:{circle:{center:{latitude:lat,longitude:lng},radius:r}}})});
     const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error('Google '+res.status+' '+((j.error&&j.error.status)||'')+' '+((j.error&&j.error.message)||'').slice(0,80));
-    return (j.places||[]).map(p=>({name:(p.displayName&&p.displayName.text)||'',lat:p.location&&p.location.latitude,lng:p.location&&p.location.longitude})).filter(p=>p.name&&p.lat!=null);}
+    return (j.places||[]).map(p=>({name:(p.displayName&&p.displayName.text)||'',pt:p.primaryType||'',lat:p.location&&p.location.latitude,lng:p.location&&p.location.longitude})).filter(p=>p.name&&p.lat!=null);}
   catch(e){throw e.name==='AbortError'?new Error('Google 太久没回应'):e;}finally{clearTimeout(tm);}}
 let GPMODE=null;
 async function gPlaces(types,lat,lng,r,key){/* 先用 Google 地图网页版的 Place（Demo Key 支援），不行才用 REST */
@@ -670,7 +678,7 @@ async function loadLandmarks(r,quiet){const h=hubLL();const a=`(around:${r},${h.
   const order=Object.keys(CATS).sort((x,y)=>(UI.lmOn[y]?1:0)-(UI.lmOn[x]?1:0));const by={},seen=new Set(),bad=[];
   PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items:[]};closeSheet();
   const ST={};for(let n=0;n<order.length;n++){const k=order[n];busy(1,`正在找地标… ${CATS[k].i} ${CATS[k].n}（${n+1} / ${order.length}）`);if(n)await new Promise(z=>setTimeout(z,900));
-    const GK0=gKey();if(GK0&&GTYPES[k]){try{const L=await gPlaces(GTYPES[k],h.lat,h.lng,r,GK0);L.forEach(p=>{const key=k+'|'+p.name.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:p.name,lat:p.lat,lng:p.lng,d:Math.round(hav(h.lat,h.lng,p.lat,p.lng))});});
+    const GK0=gKey();if(GK0&&GTYPES[k]){try{const L=await gPlaces(GTYPES[k],h.lat,h.lng,r,GK0);L.forEach(p=>{const key=k+'|'+p.name.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:p.name,sub:p.pt||'',lat:p.lat,lng:p.lng,d:Math.round(hav(h.lat,h.lng,p.lat,p.lng))});});
         const items=[];Object.keys(CATS).forEach(q=>{const L2=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L2.slice(0,15));});PLAN.lm.items=items;ST[k]='✅ Google '+L.length+' 个';req();continue;}catch(e){ST[k]='⚠ '+(e.message||e).slice(0,70)+'，改用免费地图';}}
     try{const j=await overpass(`[out:json][timeout:25];(${Q[k].map(x=>x+a+';').join('')});out center tags 30;`,30000);
       j.elements.forEach(e=>{const t=e.tags||{},c=e.center||e;if(c.lat==null||catOf(t)!==k)return;let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;
@@ -688,9 +696,9 @@ function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL()
    <div class="row"><span class="seg">${[3000,5000].map(r=>`<button data-lr="${r}" class="${L&&L.r===r?'on':''}">${r/1000} 公里</button>`).join('')}</span><button class="pri" id="lmGo">🔎 ${L?'重新找':'找地标'}</button></div>
    <p class="hint">按种类开关地图上的图标（每种一个颜色）：</p><div class="row">${Object.entries(CATS).map(([k,c])=>`<button data-lc="${k}" class="lmc ${UI.lmOn[k]?'on':''}" style="--c:${c.c}">${c.i} ${c.n}</button>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button id="lmBl" class="${UI.blink?'on':''}">✨ 标签闪一闪：${UI.blink?'开':'关'}</button></div>${list}
-   ${LMST?'<div class="row"><button id="lmSt">🩺 看上次找地标的结果</button></div>':''}<p class="hint">地标来自免费的 OpenStreetMap，距离是直线。按「🚗 开过去」会画出真的马路路线并模拟开车。</p>`);
+   <div class="row"><button class="pri" id="lmRpt" style="background:#7c3aed;border-color:#7c3aed">📄 做周边报告</button>${LMST?'<button id="lmSt">🩺 看上次找地标的结果</button>':''}</div><p class="hint">地标来自免费的 OpenStreetMap，距离是直线。按「🚗 开过去」会画出真的马路路线并模拟开车。</p>`);
   let R=(L&&L.r)||5000;$('shB').querySelectorAll('[data-lr]').forEach(b=>b.onclick=()=>{R=+b.dataset.lr;$('shB').querySelectorAll('[data-lr]').forEach(x=>x.classList.toggle('on',x===b));});
-  $('lmGo').onclick=()=>loadLandmarks(R);if($('lmSt'))$('lmSt').onclick=()=>lmReport(R);$('lmBl').onclick=()=>{UI.blink=!UI.blink;saveUI();document.body.classList.toggle('blink',UI.blink);openLandmarks();};
+  $('lmGo').onclick=()=>loadLandmarks(R);if($('lmSt'))$('lmSt').onclick=()=>lmReport(R);$('lmRpt').onclick=()=>openReportPick();$('lmBl').onclick=()=>{UI.blink=!UI.blink;saveUI();document.body.classList.toggle('blink',UI.blink);openLandmarks();};
   $('shB').querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{const k=b.dataset.lc;UI.lmOn[k]=UI.lmOn[k]?0:1;saveUI();b.classList.toggle('on',!!UI.lmOn[k]);req();});
   $('shB').querySelectorAll('[data-go]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();lmPop(+b.dataset.go);});
   $('shB').querySelectorAll('[data-lm]').forEach(e=>e.onclick=()=>{const x=PLAN.lm.items[+e.dataset.lm];flyVis(x.lat,x.lng,Math.max(15,V.z));});
@@ -1186,6 +1194,43 @@ async function focusOn(k){const c=PLAN.condos.find(x=>x.k===k);if(!c)return;UI.f
   $('showT').textContent='🎯 '+(c.name)+' · 周边 '+(R/1000)+' 公里';$('showT').style.visibility='';req();}
 function focusOff(){if(!UI.focus)return;UI.focus=null;saveUI();document.body.classList.remove('focus');req();}
 if(UI.focus)document.body.classList.add('focus');
+
+
+/* ===== 📄 周边报告：这个盘到学校 / 商场 / 医院…多远、开车走路几分钟 ===== */
+const SUBN={primary_school:'小学',secondary_school:'中学',university:'大学',school:'学校',shopping_mall:'商场',hospital:'医院',train_station:'火车站',subway_station:'MRT/LRT',light_rail_station:'LRT',supermarket:'超市',hypermarket:'大型超市',gas_station:'油站',park:'公园',national_park:'公园'};
+function subOf(x){if(x.sub&&SUBN[x.sub])return SUBN[x.sub];if(x.cat==='sch'){const n=x.name.toLowerCase();if(/\b(smk|sm|sekolah menengah|secondary|high school|chung hwa|confucian)\b/.test(n))return '中学';if(/\b(sk|sjk|sjkc|sjkt|sekolah kebangsaan|sekolah jenis|primary|tadika|kindergarten)\b/.test(n))return /tadika|kindergarten/.test(n)?'幼儿园':'小学';if(/universit|college|kolej|institut/.test(n))return '大学 / 学院';}return CATS[x.cat].n;}
+async function osrmTable(o,L,mode){if(!L.length)return [];const base=mode==='walk'?'https://routing.openstreetmap.de/routed-foot/table/v1/driving/':'https://router.project-osrm.org/table/v1/driving/';
+  const out=[];for(let i=0;i<L.length;i+=60){const part=L.slice(i,i+60);const co=[o,...part].map(p=>p.lng.toFixed(6)+','+p.lat.toFixed(6)).join(';');
+    try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),25000);const r=await fetch(`${base}${co}?sources=0&annotations=duration,distance`,{signal:ac.signal});clearTimeout(tm);const j=await r.json();
+      const du=(j.durations&&j.durations[0])||[],di=(j.distances&&j.distances[0])||[];part.forEach((p,k)=>out.push({t:du[k+1],d:di[k+1]}));}catch(e){part.forEach(()=>out.push({}));}}
+  return out;}
+function openReportPick(cc){const c=(cc&&cc.k)?cc:hubCondo();if(!c){toast('先点一个楼盘');return;}const pick=UI.rpCats||{sch:1,mall:1,hos:1,stn:1};
+  sheet('📄 做周边报告',`<p class="hint" style="margin-top:0">楼盘：<b>${esc(c.name)}</b>。选要放进报告的种类：</p>
+   <div class="row">${Object.entries(CATS).map(([k,v])=>`<button data-rc="${k}" class="lmc ${pick[k]?'on':''}" style="--c:${v.c}">${v.i} ${v.n}</button>`).join('')}</div>
+   <label style="font-weight:800;display:block;margin-top:10px">每种最多几个</label><select id="rpN" style="width:100%;padding:10px;font-size:16px;border-radius:10px;margin:6px 0">${[3,5,8,10].map(n=>`<option ${n===(UI.rpN||5)?'selected':''}>${n}</option>`).join('')}</select>
+   <button class="pri" id="rpGo" style="width:100%">📄 生成报告</button><p class="hint">会用真的马路算开车和走路的距离和时间（OpenStreetMap / OSRM），大约 10–20 秒。</p>`);
+  $('shB').querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{pick[b.dataset.rc]=pick[b.dataset.rc]?0:1;b.classList.toggle('on',!!pick[b.dataset.rc]);});
+  $('rpGo').onclick=()=>{UI.rpCats=pick;UI.rpN=+$('rpN').value;saveUI();makeReport(c,pick,UI.rpN);};}
+async function makeReport(c,pick,N){closeSheet();
+  if(!(PLAN.lm&&hav(PLAN.lm.lat,PLAN.lm.lng,c.lat,c.lng)<150&&PLAN.lm.items.length)){const keep=UI.focus;UI.focus=c.k;await loadLandmarks(5000,1);UI.focus=keep;}
+  const L=(PLAN.lm.items||[]).filter(x=>pick[x.cat]).map(x=>({...x,d:Math.round(hav(c.lat,c.lng,x.lat,x.lng))}));
+  const sel2=[];Object.keys(CATS).forEach(k=>{if(!pick[k])return;sel2.push(...L.filter(x=>x.cat===k).sort((a,b)=>a.d-b.d).slice(0,N));});
+  if(!sel2.length){toast('选的种类里没有找到地标，先到 📍 找地标');return;}
+  busy(1,'正在算开车时间…');const dr=await osrmTable(c,sel2,'drive');busy(1,'正在算走路时间…');const wk=await osrmTable(c,sel2,'walk');busy(0);
+  sel2.forEach((x,i)=>{x.dd=dr[i].d;x.dt=dr[i].t;x.wd=wk[i].d;x.wt=wk[i].t;});showReport(c,sel2);}
+function showReport(c,L){const d=DATA[c.k]||{},st=PLAN.stations.find(x=>x.id===c.st)||{},th=THUMB[c.k];const mi=t=>t==null?'—':Math.max(1,Math.round(t/60))+' 分钟',km=m=>m==null?'—':m<1000?Math.round(m)+' 米':(m/1000).toFixed(1)+' 公里';
+  const cats=Object.keys(CATS).filter(k=>L.some(x=>x.cat===k));const today=new Date().toLocaleDateString('zh-CN');
+  let box=$('rpt');if(!box){box=document.createElement('div');box.id='rpt';document.body.appendChild(box);}
+  box.innerHTML=`<div class="rbar2 noprint"><button id="rpX">✕ 关闭</button><button id="rpTxt">📋 复制文字（WhatsApp）</button><button id="rpPrn">🖨 打印 / 存 PDF</button></div>
+   <div class="rpg"><div class="rhd">${th?`<img src="${th}" alt="">`:''}<div><div class="rk">周边设施报告</div><h1>${esc(c.name)}</h1>
+     <p>${st.name?'🚇 '+esc(st.name)+' 站 '+c.dist+' 米（走路约 '+walkMin(c.dist)+' 分钟）':''}</p>
+     <p>${d.ask?'叫价约 RM'+Math.round(d.ask)+' psf':''}${d.tx?' · 成交约 RM'+Math.round(d.tx)+' psf':''}${d.rmin?' · 月租 RM'+Math.round(d.rmin)+(d.rmax?'–'+Math.round(d.rmax):''):''}${d.tenure?' · '+esc(d.tenure):''}</p></div></div>
+   ${cats.map(k=>`<h2 style="--c:${CATS[k].c}">${CATS[k].i} ${CATS[k].n}</h2><table><thead><tr><th>名称</th><th>类型</th><th>直线</th><th>🚗 开车</th><th>🚶 走路</th></tr></thead><tbody>
+     ${L.filter(x=>x.cat===k).map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(subOf(x))}</td><td>${km(x.d)}</td><td>${km(x.dd)}<small>${mi(x.dt)}</small></td><td>${km(x.wd)}<small>${mi(x.wt)}</small></td></tr>`).join('')}</tbody></table>`).join('')}
+   <p class="rft">报告日期：${today}。地点资料来自 Google 地图 / OpenStreetMap；开车、走路的距离和时间按真实马路估算（OSRM），没有算塞车，仅供参考。</p></div>`;
+  box.style.display='block';$('rpX').onclick=()=>{box.style.display='none';};$('rpPrn').onclick=()=>window.print();
+  $('rpTxt').onclick=async()=>{const t=[`📍 ${c.name} 周边设施`,st.name?`🚇 ${st.name} 站 ${c.dist} 米`:'' ,...cats.flatMap(k=>['',`${CATS[k].i} ${CATS[k].n}`,...L.filter(x=>x.cat===k).map(x=>`• ${x.name}（${subOf(x)}）开车 ${km(x.dd)} ${mi(x.dt)}｜走路 ${mi(x.wt)}`)]),'',`（${today}，时间为估计）`].filter(x=>x!==undefined).join('\n');
+    try{await navigator.clipboard.writeText(t);toast('✅ 已复制，可以贴到 WhatsApp');}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('✅ 已复制');}catch(_){}a.remove();}};}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
