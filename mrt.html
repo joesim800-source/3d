@@ -80,6 +80,8 @@ body.focus #strip,body.focus .lnp,body.focus #lnPick{display:none!important}
 #rpt table{width:100%;border-collapse:collapse;font-size:13px}#rpt th{text-align:left;background:#0f2e25;color:#fff;padding:7px 6px;font-weight:700}#rpt td{padding:7px 6px;border-bottom:1px solid #eee;vertical-align:top}#rpt td small{display:block;color:#047857;font-weight:800}
 #rpt .rft{font-size:11px;color:#8a7a5c;margin-top:16px}
 @media print{body>*:not(#rpt){display:none!important}#rpt{position:static;background:#fff;overflow:visible}#rpt .noprint{display:none!important}#rpt .rpg{padding:0}}
+.vsw{display:flex;gap:6px;margin:6px 0 8px}.vsw button{flex:1;padding:9px 6px;border-radius:12px;font-weight:800;font-size:14px;background:#fff;border:2px solid #0D4A38;color:#0D4A38}.vsw button.on{background:#0D4A38;color:#fff}
+body.v-lm #strip,body.v-route #strip,body.v-lm .lnp,body.v-route .lnp{display:none!important}
 #mt{position:fixed;left:10px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}#mt .seg{background:#fff;box-shadow:0 2px 8px #0002}
 #tools{position:fixed;right:10px;z-index:9;display:flex;flex-direction:column;gap:6px}
 #tools button{width:42px;height:42px;padding:0;font-size:18px;border-radius:12px;box-shadow:0 2px 8px #0002}
@@ -141,6 +143,7 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
   <div class="kick" id="kick">RAIL CORRIDOR · 500 M COLLECTION</div>
   <h1 id="ttl">沿线公寓比价</h1>
   <div class="gl"></div>
+  <div class="vsw" id="vsw"><button data-vw="line">🚇 沿线公寓</button><button data-vw="lm">📍 地标</button><button data-vw="route">🚗 路线</button></div>
   <div class="row" style="justify-content:space-between">
     <div class="leg" id="leg"></div>
     <div class="row">
@@ -308,12 +311,12 @@ function draw(){RQ=0;camSetup();
   if(gl){gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0.86,0.91,0.96,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     TL=null;glTiles(UI.layer,1);if(UI.layer==='sat')glTiles('ref',1);if(UI.d3)glBld();try{glModels();}catch(e){}txTrim();}
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
-  try{drawLm();}catch(e){}
-  if(!UI.focus)try{drawNet();}catch(e){}
+  if(showLmOn())try{drawLm();}catch(e){}
+  if(showLine())try{drawNet();}catch(e){}
   const sat=UI.layer==='sat';
   if(PLAN&&UI.focus){const c=PLAN.condos.find(x=>x.k===UI.focus);if(c){const C=circ(c.lat,c.lng,(PLAN.lm&&PLAN.lm.r)||5000);pathTo(C);g.fillStyle='rgba(217,183,114,.08)';g.fill();g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#D9B772';g.stroke();g.setLineDash([]);
     const C1=circ(c.lat,c.lng,1000);pathTo(C1);g.setLineDash([3,5]);g.lineWidth=1.2;g.strokeStyle='rgba(255,255,255,.7)';g.stroke();g.setLineDash([]);}}
-  if(PLAN&&!UI.focus){const S=sel();const P=S.map(s=>toScr(s.lat,s.lng));g.lineJoin='round';g.lineCap='round';
+  if(PLAN&&showLine()){const S=sel();const P=S.map(s=>toScr(s.lat,s.lng));g.lineJoin='round';g.lineCap='round';
     g.strokeStyle=sat?'rgba(240,215,160,.85)':'rgba(176,138,79,.6)';g.lineWidth=10;pathTo(P);g.stroke();
     g.strokeStyle=PLAN.color||'#0D4A38';g.lineWidth=4;g.stroke();
     if(V.z>=11.5&&!RT.on)S.forEach(s=>{const C=circ(s.lat,s.lng,UI.radius);pathTo(C);g.fillStyle=sat?'rgba(255,255,255,.07)':'rgba(13,74,56,.045)';g.fill();
@@ -380,9 +383,9 @@ function labEl(k,cls,html,on){let e=LAB.get(k);if(!e){e=document.createElement('
 function szOf(e){if(!e._sz||!e._sz[0])e._sz=[e.offsetWidth,e.offsetHeight];return e._sz;}
 function placeLabels(){const used=new Set(),boxes=[];
   const hit=(b)=>boxes.some(o=>!(b[2]<o[0]||b[0]>o[2]||b[3]<o[1]||b[1]>o[3]));
-  if(PLAN&&V.z>=11.5&&!UI.focus){sel().forEach((s,i)=>{const k='s'+s.id;const p=toScr(s.lat,s.lng);const e=labEl(k,'st'+(ACT&&ACT.st===s.id?' on':''),`<i></i>${esc(s.name)}`,()=>openStation(s.id));
+  if(PLAN&&V.z>=11.5&&showLine()){sel().forEach((s,i)=>{const k='s'+s.id;const p=toScr(s.lat,s.lng);const e=labEl(k,'st'+(ACT&&ACT.st===s.id?' on':''),`<i></i>${esc(s.name)}`,()=>openStation(s.id));
       used.add(k);e.style.transform=`translate(${p[0]}px,${p[1]+9}px) translate(-50%,0)`;e.style.display='';const [w,h]=szOf(e);boxes.push([p[0]-w/2,p[1]+9,p[0]+w/2,p[1]+9+h]);});}
-  if(PLAN&&V.z>=(UI.focus?9:13.2)&&!RT.on){const L=condos().filter(c=>!UI.focus||c.k===UI.focus).slice().sort((a,b)=>(DATA[b.k]&&DATA[b.k].feat?1:0)-(DATA[a.k]&&DATA[a.k].feat?1:0));
+  if(PLAN&&V.z>=(showLine()?13.2:9)&&(!RT.on||!showLine())){const L=condos().filter(visCondo).slice().sort((a,b)=>(DATA[b.k]&&DATA[b.k].feat?1:0)-(DATA[a.k]&&DATA[a.k].feat?1:0));
     L.forEach(c=>{const k='c'+c.k;const p=toScr(c.lat,c.lng);if(p[0]<-200||p[0]>W+200||p[1]<-100||p[1]>H+100)return;const t=tierOf(c),d=DATA[c.k]||{},v=pv(c);
       const th=THUMB[c.k];const html=(th?`<img class="th" src="${th}" alt=""><span class="tx">`:'')+`<b>${esc(c.short||c.name)}${d.demo?'<span class="demo">示意</span>':''}</b><small>${v?'RM'+Math.round(v)+' psf'+(UI.pm==='tx'&&d.txn?' · '+d.txn+'笔':''):(UI.pm==='tx'?'暂无成交':'未填价格')}</small>`+(th?'</span>':'');
       const e=labEl(k,'cd '+(t==='ft'?'ft':'t'+t)+(ACT&&ACT.c===c.k?' sel':''),html,()=>openCondo(c.k));e.style.display='';
@@ -671,7 +674,7 @@ let LMST=null;
 function lmReport(r){const ST=LMST||{};sheet('📍 找地标的结果',`<p class="hint" style="margin-top:0">每一种的结果（请截图给我，我就知道哪里出问题）：</p>${Object.keys(CATS).map(k=>`<div class="li"><span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${CATS[k].n}</b><small>${esc(ST[k]||'没找')}</small></div></div>`).join('')}
    <p class="hint">中心：${esc((PLAN.lm&&PLAN.lm.name)||'')} · 半径 ${r/1000} 公里 · ${new Date().toTimeString().slice(0,5)}</p><div class="row"><button class="pri" id="lrAgain">🔁 用 3 公里再找一次</button><button id="lrList">📋 看找到的清单</button></div>`);
   $('lrAgain').onclick=()=>loadLandmarks(3000);$('lrList').onclick=openLandmarks;}
-async function loadLandmarks(r,quiet){const h=hubLL();const a=`(around:${r},${h.lat.toFixed(5)},${h.lng.toFixed(5)})`;
+async function loadLandmarks(r,quiet){if(!quiet&&VW()==='line'&&!UI.focus){UI.view='lm';saveUI();vwUI();}UI.lmR=r;const h=hubLL();const a=`(around:${r},${h.lat.toFixed(5)},${h.lng.toFixed(5)})`;
   /* 一种一种找（每种最多 30 个、25 秒），一种找不到也不会全部失败；先找打开了的种类 */
   const Q={mall:['nwr["shop"="mall"]["name"]'],sch:['nwr["amenity"~"^(school|university|college)$"]["name"]'],hos:['nwr["amenity"="hospital"]["name"]'],stn:['node["railway"="station"]["name"]','node["public_transport"="station"]["name"]'],
     hwy:['node["highway"="motorway_junction"]'],mkt:['nwr["shop"="supermarket"]["name"]'],fuel:['nwr["amenity"="fuel"]["name"]'],park:['nwr["leisure"="park"]["name"]']};
@@ -706,7 +709,7 @@ function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL()
 const LME=new Map();
 function drawLm(){const L=PLAN&&PLAN.lm;if(!L||RT.on)return;const C=circ(L.lat,L.lng,L.r);pathTo(C);g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='rgba(176,138,79,.9)';g.stroke();g.setLineDash([]);
   g.fillStyle='rgba(176,138,79,.06)';g.fill();}
-function placeLm(){const L=PLAN&&PLAN.lm,used=new Set(),RC=[];if(L&&!RT.on&&V.z>=9.5){L.items.forEach((x,i)=>{if(!UI.lmOn[x.cat])return;const p=toScr(x.lat,x.lng);if(p[0]<-150||p[0]>W+150||p[1]<-60||p[1]>H+60)return;const k='l'+i;used.add(k);
+function placeLm(){const L=PLAN&&PLAN.lm,used=new Set(),RC=[];if(L&&!RT.on&&showLmOn()&&V.z>=9.5){L.items.forEach((x,i)=>{if(!UI.lmOn[x.cat])return;const p=toScr(x.lat,x.lng);if(p[0]<-150||p[0]>W+150||p[1]<-60||p[1]>H+60)return;const k='l'+i;used.add(k);
     let e=LME.get(k);if(!e){e=document.createElement('div');e.className='lm';$('labs').appendChild(e);LME.set(k,e);e.addEventListener('click',ev=>{ev.stopPropagation();lmPop(i);});}
     let full=V.z>=13.6;if(full){const w=46+Math.min(24,x.name.length)*7.2,r=[p[0]-16,p[1]-19,p[0]-16+w,p[1]+19];if(RC.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))full=false;else RC.push(r);}const h=`<span>${CATS[x.cat].i}</span>${full?'<div><em>'+esc(x.name.length>24?x.name.slice(0,23)+'…':x.name)+'</em><small>'+CATS[x.cat].n+'</small></div>':''}`;if(e._h!==h){e.innerHTML=h;e._h=h;}e.classList.toggle('full',full);e.style.setProperty('--c',CATS[x.cat].c);
     e.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-16px,-16px)`;});}
@@ -853,7 +856,7 @@ function drawNet(){if(!NET||RT.on||V.z<8.5)return;const sat=UI.layer==='sat',ste
     for(const w of L.ways){if(vb){const b=w.bb||(w.bb=wayBB(w));if(b[1]<vb[0]||b[0]>vb[1]||b[3]<vb[2]||b[2]>vb[3])continue;}const P=[];for(let i=0;i<w.length;i+=2*step)P.push(toScr(w[i],w[i+1]));const n=w.length;if((n/2-1)%step)P.push(toScr(w[n-2],w[n-1]));
       pathTo(P);g.globalAlpha=on?1:0.9;g.strokeStyle=sat?'rgba(255,255,255,.9)':'#fff';g.lineWidth=on?7:5.5;g.stroke();g.strokeStyle=L.col;g.lineWidth=on?4.5:3.2;g.stroke();g.globalAlpha=1;}}}
 const LNE=new Map();
-function placeNet(){const show=!UI.focus&&NET&&!RT.on&&V.z>=9&&V.z<14.5;const used=new Set();
+function placeNet(){const show=showLine()&&NET&&!RT.on&&V.z>=9&&V.z<14.5;const used=new Set();
   if(show)NET.lines.forEach(L=>{if(!L.mid||(PLAN&&L.ids.includes(PLAN.lineId)&&V.z>=11.5))return;const p=toScr(L.mid[0],L.mid[1]);if(p[2]<=0||p[0]<-50||p[1]<-30||p[0]>W+50||p[1]>H+30)return;const k='n'+L.id;used.add(k);
     let e=LNE.get(k);if(!e){e=document.createElement('div');e.className='lnp';$('labs').appendChild(e);LNE.set(k,e);e.addEventListener('click',ev=>{ev.stopPropagation();pickLine(L);});}
     e.style.setProperty('--c',L.col);e.textContent=L.name;e.style.transform=`translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`;e.style.display='';});
@@ -1231,6 +1234,23 @@ function showReport(c,L){const d=DATA[c.k]||{},st=PLAN.stations.find(x=>x.id===c
   box.style.display='block';$('rpX').onclick=()=>{box.style.display='none';};$('rpPrn').onclick=()=>window.print();
   $('rpTxt').onclick=async()=>{const t=[`📍 ${c.name} 周边设施`,st.name?`🚇 ${st.name} 站 ${c.dist} 米`:'' ,...cats.flatMap(k=>['',`${CATS[k].i} ${CATS[k].n}`,...L.filter(x=>x.cat===k).map(x=>`• ${x.name}（${subOf(x)}）开车 ${km(x.dd)} ${mi(x.dt)}｜走路 ${mi(x.wt)}`)]),'',`（${today}，时间为估计）`].filter(x=>x!==undefined).join('\n');
     try{await navigator.clipboard.writeText(t);toast('✅ 已复制，可以贴到 WhatsApp');}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('✅ 已复制');}catch(_){}a.remove();}};}
+
+
+/* ===== 三个模式：🚇 沿线公寓 / 📍 地标 / 🚗 路线（地标和路线只留 ⭐ 主推盘） ===== */
+function VW(){return UI.view||'line';}
+function showLine(){return VW()==='line'&&!UI.focus;}
+function showLmOn(){return VW()==='lm'||!!UI.focus;}
+function starOf(){return condos().filter(c=>(DATA[c.k]||{}).feat);}
+function visCondo(c){if(UI.focus)return c.k===UI.focus;if(VW()==='line')return true;const st=starOf();return st.length?st.some(x=>x.k===c.k):!!(ACT&&ACT.c===c.k);}
+function vwUI(){document.querySelectorAll('[data-vw]').forEach(b=>b.classList.toggle('on',b.dataset.vw===VW()));document.body.classList.toggle('v-lm',VW()==='lm');document.body.classList.toggle('v-route',VW()==='route');}
+async function setView(v){UI.view=v;saveUI();vwUI();closeSheet();const st=starOf(),h=st[0]||hubCondo();
+  if(v!=='route'&&RT.on){try{stopRoute();}catch(e){}}
+  if(v==='line'){if(PLAN&&PLAN.stations)fitPts(sel().map(s=>[s.lat,s.lng]));req();return;}
+  if(!h){toast('先点一个楼盘，按 ⭐ 设为主推',4000);req();return;}
+  if(v==='lm'){const ok=PLAN.lm&&hav(PLAN.lm.lat,PLAN.lm.lng,h.lat,h.lng)<150&&PLAN.lm.items&&PLAN.lm.items.length;if(!ok)await loadLandmarks(UI.lmR||3000,1);
+    const R=(PLAN.lm&&PLAN.lm.r)||3000,d=R/111320*0.8;fitPts([[h.lat-d,h.lng-d/Math.cos(h.lat*R2)],[h.lat+d,h.lng+d/Math.cos(h.lat*R2)]]);req();return;}
+  if(v==='route'){flyTo(h.lat,h.lng,15,500);ACT={c:h.k,st:h.st};setTimeout(()=>openRoutes(),300);}}
+document.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>setView(b.dataset.vw));vwUI();
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
