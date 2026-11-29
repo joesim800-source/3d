@@ -70,6 +70,7 @@ body.show #bBack{display:block;bottom:calc(env(safe-area-inset-bottom) + 26px);l
 .tb th{position:sticky;top:0;background:#0f2e25;color:#fff;font-weight:800;padding:8px 6px;text-align:right;white-space:nowrap;cursor:pointer}.tb th:first-child,.tb td:first-child{text-align:left;position:sticky;left:0;z-index:1}
 .tb th:first-child{background:#0f2e25;z-index:2}.tb td{padding:8px 6px;border-bottom:1px solid #eadfca;text-align:right;white-space:nowrap}.tb td:first-child{background:#fffdf8;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .tb td:nth-child(2),.tb th:nth-child(2){text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis}.tb tr:nth-child(even) td{background:#faf6ee}.tb tr:nth-child(even) td:first-child{background:#f6f0e4}.tb td b{color:#0D4A38}.tb .dn{color:#047857}.tb .up{color:#b91c1c}.tb .sm{display:block;font-size:10.5px;color:#8a7a5c;font-weight:600}
+body.placing #map{cursor:crosshair}body.placing #map::after{content:"👆 点地图放模型";position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#0f2e25e6;color:#fff;padding:10px 16px;border-radius:14px;font:800 15px var(--sans);pointer-events:none;z-index:20}
 #mt{position:fixed;left:10px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}#mt .seg{background:#fff;box-shadow:0 2px 8px #0002}
 #tools{position:fixed;right:10px;z-index:9;display:flex;flex-direction:column;gap:6px}
 #tools button{width:42px;height:42px;padding:0;font-size:18px;border-radius:12px;box-shadow:0 2px 8px #0002}
@@ -140,7 +141,7 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
   </div>
 </div>
 <div id="lnPick"></div><div id="mt"><span class="seg"><button data-mt="st">街道</button><button data-mt="sat">卫星</button><button data-mt="topo">地形</button></span><span class="seg"><button data-d3="0">2D</button><button data-d3="1">3D</button></span><span class="seg"><button id="bG3" class="g3b">📷 真实3D</button></span></div>
-<div id="tools"><button id="bLm" title="周边地标">📍</button><button id="bRt" title="路线模拟">🚗</button><button id="bNorth" title="指北"><span style="display:inline-block">🧭</span></button><button id="bRotL" class="d3o" title="向左转">⟲</button><button id="bRotR" class="d3o" title="向右转">⟳</button><button id="bTilt" class="d3o" title="斜 / 平">◢</button><button id="bIn">＋</button><button id="bOut">－</button><button id="bFit" title="全线">⤢</button><button id="bShow" title="展示模式：收起按钮">👁</button></div>
+<div id="tools"><button id="bLm" title="周边地标">📍</button><button id="bRt" title="路线模拟">🚗</button><button id="bNorth" title="指北"><span style="display:inline-block">🧭</span></button><button id="bRotL" class="d3o" title="向左转">⟲</button><button id="bRotR" class="d3o" title="向右转">⟳</button><button id="bTilt" class="d3o" title="斜 / 平">◢</button><button id="bIn">＋</button><button id="bOut">－</button><button id="bFit" title="全线">⤢</button><button id="bModel" title="放我的 Prop 3D 模型">🏗</button><button id="bShow" title="展示模式：收起按钮">👁</button></div>
 <div id="strip"></div><div id="showT"></div><button id="bBack" title="退出">← 退出</button><button id="bEdit" title="显示按钮">✎</button>
 <div id="attr">地图字 © CARTO · 卫星 / 地形 © Esri · © OpenStreetMap contributors</div>
 <div id="sheet"><div class="hd"><h2 id="shT"></h2><button id="shX">✕</button></div><div class="bd" id="shB"></div></div>
@@ -296,7 +297,7 @@ function circ(lat,lng,r){const out=[];const m=r/mpp(lat);const cx=lx(lng,V.z)-CA
 function pathTo(P){g.beginPath();let started=false;P.forEach(p=>{if(p[2]<=0){started=false;return;}if(!started){g.moveTo(p[0],p[1]);started=true;}else g.lineTo(p[0],p[1]);});}
 function draw(){RQ=0;camSetup();
   if(gl){gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0.86,0.91,0.96,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-    TL=null;glTiles(UI.layer,1);if(UI.layer==='sat')glTiles('ref',1);if(UI.d3)glBld();txTrim();}
+    TL=null;glTiles(UI.layer,1);if(UI.layer==='sat')glTiles('ref',1);if(UI.d3)glBld();try{glModels();}catch(e){}txTrim();}
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
   try{drawLm();}catch(e){}
   try{drawNet();}catch(e){}
@@ -890,7 +891,7 @@ function pjAuto(){if(!UI.proj||!pjGet(UI.proj)||!PLAN)return;clearTimeout(PJT);P
 function pjDefName(){if(!PLAN)return '';const S=sel();const ft=condos().find(c=>(DATA[c.k]||{}).feat);return `${PLAN.lineName||'线路'} ${S.length?S[0].name+'→'+S[S.length-1].name:''}${ft?' for '+(ft.short||ft.name):''}`.trim();}
 function pjSaveAs(name,asNew){if(!PLAN){toast('先选一条线路');return;}name=(name||'').trim()||pjDefName();let p=!asNew&&UI.proj&&pjGet(UI.proj);
   if(p){p.name=name;}else{p={id:'p'+Date.now(),name,created:Date.now()};PJS.unshift(p);}Object.assign(p,pjSnap(),{at:Date.now()});UI.proj=p.id;saveUI();pjWrite();refresh(true);toast('✅ 已储存：'+name,3000);}
-function pjOpen(id){const p=pjGet(id);if(!p)return;setTimeout(()=>thumbsLoad(),200);PLAN=p.plan;Object.assign(DATA,p.data||{});Object.assign(UI,p.ui||{});UI.proj=id;LS.set('rcm-plan',PLAN);LS.set('rcm-data',DATA);saveUI();
+function pjOpen(id){const p=pjGet(id);if(!p)return;MODELS=[];setTimeout(()=>modelsLoad(),250);setTimeout(()=>thumbsLoad(),200);PLAN=p.plan;Object.assign(DATA,p.data||{});Object.assign(UI,p.ui||{});UI.proj=id;LS.set('rcm-plan',PLAN);LS.set('rcm-data',DATA);saveUI();
   closeSheet();refresh();if(p.view){V.lat=p.view.lat;V.lng=p.view.lng;V.z=p.view.z;req();}else fitPts(sel().map(s=>[s.lat,s.lng]));setShow(true);}
 function pjTime(t){const d=new Date(t);return d.toLocaleDateString('zh-CN')+' '+d.toTimeString().slice(0,5);}
 function openSave(){const cur=UI.proj&&pjGet(UI.proj);
@@ -918,7 +919,7 @@ $('bSave').onclick=openSave;
 /* ===== 👁 展示模式：收起所有按钮，只剩地图给客户看 ===== */
 function setShow(on,quiet){UI.show=!!on;saveUI();document.body.classList.toggle('show',UI.show);const p=UI.proj&&pjGet(UI.proj);
   $('showT').textContent=p?p.name:(PLAN?PLAN.lineName:'');$('showT').style.visibility=$('showT').textContent?'':'hidden';if(on){closeSheet();if(!quiet)toast('展示模式：右下角 ✎ 可以拿回按钮',2500);}else $('toast').classList.remove('show');req();}
-$('bShow').onclick=()=>setShow(true);$('bEdit').onclick=()=>setShow(false);
+$('bShow').onclick=()=>setShow(true);$('bModel').onclick=openModels;$('bEdit').onclick=()=>setShow(false);
 if(UI.show&&PLAN)setTimeout(()=>setShow(true,1),50);
 
 
@@ -1076,6 +1077,63 @@ async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||
 const RELAY_CODE="// 沿线公寓比价 · 价钱搜索中转站（Cloudflare Worker）\n// 只准 3d.svjproperties.win 用；Tavily key 由 app 带过来，这里不存任何 key。\nexport default {\n  async fetch(req) {\n    const origin = req.headers.get('Origin') || '';\n    const ok = /^https:\\/\\/(3d\\.svjproperties\\.win|3dporp\\.netlify\\.app)$/.test(origin);\n    const cors = {\n      'Access-Control-Allow-Origin': ok ? origin : 'https://3d.svjproperties.win',\n      'Access-Control-Allow-Methods': 'POST, OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type, Authorization',\n      'Vary': 'Origin'\n    };\n    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!ok) return new Response('{\"error\":\"只准自己的网站用\"}', { status: 403, headers: cors });\n    if (req.method !== 'POST') return new Response('{\"ok\":true}', { status: 200, headers: cors });\n    const path = new URL(req.url).pathname;\n    const target = path.startsWith('/extract') ? 'https://api.tavily.com/extract' : 'https://api.tavily.com/search';\n    const r = await fetch(target, {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },\n      body: await req.text()\n    });\n    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });\n  }\n};\n";
 function relayUrl(){try{return (localStorage.getItem('rcm-relay')||'').replace(/\/+$/,'');}catch(e){return '';}}
 function tvEndpoint(){const r=relayUrl();return r?r+'/search':'https://api.tavily.com/search';}
+
+
+/* ===== 🏗 放我的 Prop 3D 模型到地图上 ===== */
+const hex3=h=>{h=String(h||'#cccccc').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16)||0;return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+function p3Projects(){let L=[];try{L=JSON.parse(localStorage.getItem('prop3d-projects')||'[]')||[];}catch(e){}if(!L.find(p=>p.id==='main'))L.unshift({id:'main',name:'Prop 3D 主项目'});return L;}
+async function p3State(id){const k=id==='main'?'loupan-my-v1':'loupan-my-v1:'+id;let v=null;try{v=localStorage.getItem(k);}catch(e){}
+  if(!v){try{v=await new Promise(res=>{const rq=indexedDB.open('prop3d-kv',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onerror=()=>res(null);rq.onsuccess=()=>{try{const q=rq.result.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(e){res(null);}};});}catch(e){}}
+  try{return v?JSON.parse(v):null;}catch(e){return null;}}
+/* Prop 3D 场景（米）→ 东/北（米）：跟 Prop 3D 的指北一样 */
+function p3EN(S0,x,z){const q=(S0.north||0)*R2;return [x*Math.cos(q)+z*Math.sin(q),x*Math.sin(q)-z*Math.cos(q)];}
+function p3Mesh(M){const S0=M.s,A=[],f=2**BZ/(156543.03392*Math.cos(M.lat*R2)),OX=lx(M.lng,BZ),OY=ly(M.lat,BZ),rr=(M.rot||0)*R2,sc=M.scale||1;
+  const XY=(e,n)=>{e*=sc;n*=sc;const E=e*Math.cos(rr)-n*Math.sin(rr),N=e*Math.sin(rr)+n*Math.cos(rr);return [E*f,-N*f];};
+  const bands=S0.bandColors||['#fde68a','#a7f3d0','#bfdbfe','#fbcfe8','#ddd6fe','#fed7aa','#99f6e4','#e5e7eb'],every=Math.max(1,S0.bandEvery||10),MK=S0.flMark||{on:true,every:10,color:'#1e6b57'};
+  const quad=(p,c,nx,ny,nz)=>{[[0,1,2],[0,2,3]].forEach(t=>t.forEach(i=>A.push(p[i][0],p[i][1],p[i][2],nx,ny,nz,c[0],c[1],c[2],1)));};
+  for(const b of (S0.buildings||[])){if(b.type!=='own'&&b.type!=='pod')continue;const fl=Math.max(1,b.floors||1),fh=(b.fh||3)*sc,y0=(b.y0||0)*sc,r=(b.rot||0)*R2;
+    const P=b.parts&&b.parts.length?b.parts.map(q=>[q.x0*b.w,q.x1*b.w,q.z0*b.d,q.z1*b.d]):[[-b.w/2,b.w/2,-b.d/2,b.d/2]];
+    const W2=(lx_,lz_)=>{const rx=lx_*Math.cos(r)+lz_*Math.sin(r),rz=-lx_*Math.sin(r)+lz_*Math.cos(r);const en=p3EN(S0,b.x+rx,b.z+rz);return XY(en[0],en[1]);};
+    for(const [x0,x1,z0,z1] of P){const C=[W2(x0,z0),W2(x1,z0),W2(x1,z1),W2(x0,z1)];
+      for(let fi=0;fi<fl;fi++){let col;if(b.type==='pod')col=hex3('#b9b2a5');else{col=hex3(bands[Math.floor(fi/every)%bands.length]);if(MK.on!==false&&MK.every>1&&(fi+1)%MK.every===0&&fi+1<fl)col=hex3(MK.color||'#1e6b57');}
+        const za=(y0+fi*fh)*f/sc*sc,zb=(y0+(fi+1)*fh)*f/sc*sc;
+        for(let k=0;k<4;k++){const a=C[k],c2=C[(k+1)%4];const nx=c2[1]-a[1],ny=-(c2[0]-a[0]);const sh=0.82+0.18*Math.abs(nx)/(Math.hypot(nx,ny)||1);
+          quad([[a[0],a[1],za],[c2[0],c2[1],za],[c2[0],c2[1],zb],[a[0],a[1],zb]],[col[0]*sh,col[1]*sh,col[2]*sh],nx,ny,0);}}
+      const zt=(y0+fl*fh)*f;quad([[C[0][0],C[0][1],zt],[C[1][0],C[1][1],zt],[C[2][0],C[2][1],zt],[C[3][0],C[3][1],zt]],[0.93,0.93,0.9],0,0,1);}}
+  M._n=A.length/10;M._ox=OX;M._oy=OY;if(!M._buf)M._buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,M._buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.STATIC_DRAW);M._dirty=false;}
+let MODELS=[];
+function glModels(){const L=(PLAN&&PLAN.models)||[];if(!L.length)return;gl.useProgram(PB_);gl.uniformMatrix4fv(gl.getUniformLocation(PB_,'M'),false,CAM.M);fogU(PB_);gl.uniform1f(gl.getUniformLocation(PB_,'k'),2**(V.z-BZ));
+  const ap=gl.getAttribLocation(PB_,'p'),an=gl.getAttribLocation(PB_,'n'),ac=gl.getAttribLocation(PB_,'c');gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  for(const M of L){let R=MODELS.find(x=>x.id===M.id);if(!R||!R.s)continue;Object.assign(R,{lat:M.lat,lng:M.lng,rot:M.rot,scale:M.scale});if(R._dirty||R._key!==M.lat+','+M.lng+','+M.rot+','+M.scale){p3Mesh(R);R._key=M.lat+','+M.lng+','+M.rot+','+M.scale;}if(!R._n)continue;
+    gl.uniform3fv(gl.getUniformLocation(PB_,'C'),[lx(V.lng,BZ)-R._ox,ly(V.lat,BZ)-R._oy,0]);gl.bindBuffer(gl.ARRAY_BUFFER,R._buf);[ap,an,ac].forEach(a=>gl.enableVertexAttribArray(a));
+    gl.vertexAttribPointer(ap,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(an,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(ac,4,gl.FLOAT,false,40,24);gl.drawArrays(gl.TRIANGLES,0,R._n);[ap,an,ac].forEach(a=>gl.disableVertexAttribArray(a));}
+  gl.disable(gl.DEPTH_TEST);}
+async function modelsLoad(){const L=(PLAN&&PLAN.models)||[];for(const M of L){if(MODELS.find(x=>x.id===M.id&&x.s))continue;const st=await p3State(M.pid);if(st)MODELS.push({id:M.id,s:st,_dirty:true});}req();}
+let PLACE=null;
+async function openModels(){if(!PLAN){openSetup();return;}const P=p3Projects(),L=PLAN.models||[];
+  sheet('🏗 放我的 Prop 3D 模型',`<p class="hint" style="margin-top:0">选一个你在 Prop 3D 储存的项目，再在地图上点要放的位置。只放「自己的楼」和裙楼（邻居的楼卫星图本来就有）。</p>
+   ${P.map(p=>`<div class="li"><div class="nm"><b>${esc(p.name||p.id)}</b><small>${p.upd?new Date(p.upd).toLocaleDateString('zh-CN'):''}</small></div><button class="pri" data-pp="${esc(p.id)}">📍 放到地图</button></div>`).join('')}
+   ${L.length?`<p style="font-weight:800;margin:14px 0 6px">已经放在地图上的</p>${L.map(m=>`<div class="li"><div class="nm"><b>${esc(m.name)}</b><small>方向 ${Math.round(m.rot||0)}° · 大小 ${Math.round((m.scale||1)*100)}%</small></div><button data-me="${esc(m.id)}">✏️ 调整</button><button data-md="${esc(m.id)}">🗑</button></div>`).join('')}`:''}`);
+  $('shB').querySelectorAll('[data-pp]').forEach(b=>b.onclick=async()=>{const id=b.dataset.pp;const st=await p3State(id);if(!st||!(st.buildings||[]).some(x=>x.type==='own')){toast('这个项目里没有自己的楼（own）');return;}
+    const p=P.find(x=>x.id===id);PLACE={pid:id,name:p&&p.name||id,s:st};closeSheet();toast('👆 在地图上点要放模型的位置',4000);document.body.classList.add('placing');});
+  $('shB').querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>modelEdit(b.dataset.me));
+  $('shB').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{if(!confirmTwice('md'+b.dataset.md))return;PLAN.models=PLAN.models.filter(m=>m.id!==b.dataset.md);MODELS=MODELS.filter(m=>m.id!==b.dataset.md);savePlan();req();openModels();});}
+mp.addEventListener('click',e=>{if(!PLACE||GMOV)return;e.stopImmediatePropagation();const ll=toLL(e.clientX,e.clientY);const id='m'+Date.now();
+  PLAN.models=PLAN.models||[];PLAN.models.push({id,pid:PLACE.pid,name:PLACE.name,lat:ll[0],lng:ll[1],rot:0,scale:1});MODELS.push({id,s:PLACE.s,_dirty:true});PLACE=null;document.body.classList.remove('placing');savePlan();
+  if(!UI.d3)setD3(true);else req();if(V.z<16.5)flyTo(ll[0],ll[1],17,600,null,null);modelEdit(id);},true);
+function modelEdit(id){const M=(PLAN.models||[]).find(m=>m.id===id);if(!M)return;
+  const mv=(de,dn)=>{const k=1/111320;M.lat+=dn*k;M.lng+=de*k/Math.cos(M.lat*R2);savePlan();req();};
+  sheet('🏗 调整：'+M.name,`<p class="hint" style="margin-top:0">用按钮对准地块。两指转地图、按 ◢ 斜着看会更清楚。</p>
+   <p style="font-weight:800;margin:6px 0">方向（现在 <span id="meR">${Math.round(M.rot)}</span>°）</p><div class="row"><button data-r="-15">⟲ 15°</button><button data-r="-2">⟲ 2°</button><button data-r="2">⟳ 2°</button><button data-r="15">⟳ 15°</button></div>
+   <p style="font-weight:800;margin:10px 0 6px">移动（每次 5 米）</p><div class="row"><button data-m="0,5">⬆ 北</button><button data-m="0,-5">⬇ 南</button><button data-m="-5,0">⬅ 西</button><button data-m="5,0">➡ 东</button></div>
+   <p style="font-weight:800;margin:10px 0 6px">大小（现在 <span id="meS">${Math.round((M.scale||1)*100)}</span>%，Prop 3D 比例尺准就用 100%）</p><div class="row"><button data-s="-0.05">－ 5%</button><button data-s="0.05">＋ 5%</button><button data-s="0">回到 100%</button></div>
+   <div class="row" style="margin-top:12px"><button id="meMove">👆 重新点位置</button><button class="pri" id="meOk">✅ 好了</button></div>`);
+  $('shB').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{M.rot=((M.rot||0)+ +b.dataset.r+360)%360;$('meR').textContent=Math.round(M.rot);savePlan();req();});
+  $('shB').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const [e,n]=b.dataset.m.split(',').map(Number);mv(e,n);});
+  $('shB').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const d=+b.dataset.s;M.scale=d?Math.max(0.3,Math.min(3,(M.scale||1)+d)):1;$('meS').textContent=Math.round(M.scale*100);savePlan();req();});
+  $('meOk').onclick=()=>{closeSheet();toast('✅ 模型已放好，会跟着项目储存');};
+  $('meMove').onclick=()=>{const st=MODELS.find(x=>x.id===id);PLAN.models=PLAN.models.filter(m=>m.id!==id);MODELS=MODELS.filter(x=>x.id!==id);PLACE={pid:M.pid,name:M.name,s:st&&st.s};closeSheet();document.body.classList.add('placing');toast('👆 在地图上点新位置',3500);};}
+setTimeout(modelsLoad,400);
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
