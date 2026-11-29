@@ -383,7 +383,7 @@ function placeLabels(){const used=new Set(),boxes=[];
 
 /* ========== OpenStreetMap：找线路、站、附近公寓（免费、不用 key） ========== */
 const OP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q){let last;for(const u of OP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){last=e;}}throw last||new Error('网络');}
+async function overpass(q,ms){let last;for(const u of OP){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),ms||95000);try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}catch(e){last=e.name==='AbortError'?new Error('太久没回应'):e;}finally{clearTimeout(tm);}}throw last||new Error('网络');}
 const REGIONS={kv:{n:'巴生谷（吉隆坡 / 雪兰莪）',b:[2.75,101.30,3.40,101.95]},pg:{n:'槟城',b:[5.20,100.15,5.60,100.55]},jb:{n:'新山',b:[1.38,103.55,1.65,103.95]}};
 async function findLines(bb,rk){busy(1,'正在找这一带的火车线路…');let ok=false;try{
   const j=await overpass(`[out:json][timeout:60];relation["type"="route"]["route"~"^(subway|light_rail|monorail|train|tram)$"](${bb.join(',')});out tags;`);
@@ -628,17 +628,22 @@ function catOf(t){if(t.shop==='mall')return 'mall';if(/^(school|university|colle
   if(t.railway==='station'||t.public_transport==='station')return 'stn';if(t.highway==='motorway_junction')return 'hwy';if(t.shop==='supermarket')return 'mkt';if(t.amenity==='fuel')return 'fuel';if(t.leisure==='park')return 'park';return null;}
 function hubCondo(){const cs=condos();return cs.find(c=>(DATA[c.k]||{}).feat)||(ACT&&ACT.c&&PLAN.condos.find(c=>c.k===ACT.c))||null;}
 function hubLL(){const c=hubCondo();if(c)return {lat:c.lat,lng:c.lng,name:c.name};const m=toLL(W/2,H/2);return {lat:m[0],lng:m[1],name:'地图中心'};}
-async function loadLandmarks(r){const h=hubLL();busy(1,`正在找 ${r/1000} 公里内的地标…`);try{
-  const a=`(around:${r},${h.lat.toFixed(5)},${h.lng.toFixed(5)})`;const sel=['["shop"="mall"]["name"]','["amenity"~"^(school|university|college)$"]["name"]','["amenity"="hospital"]["name"]','["railway"="station"]["name"]','["highway"="motorway_junction"]','["shop"="supermarket"]["name"]','["amenity"="fuel"]["name"]','["leisure"="park"]["name"]'];
-  const j=await overpass(`[out:json][timeout:90];(${sel.map(s=>`node${s}${a};way${s}${a};`).join('')});out center tags;`);
-  const by={},seen=new Set();j.elements.forEach(e=>{const t=e.tags||{},c=e.center||e;if(c.lat==null)return;const k=catOf(t);if(!k)return;
-    let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;const key=k+'|'+nm.toLowerCase();if(seen.has(key))return;seen.add(key);
-    (by[k]=by[k]||[]).push({cat:k,name:nm,lat:c.lat,lng:c.lon,d:Math.round(hav(h.lat,h.lng,c.lat,c.lon))});});
-  const items=[];Object.values(by).forEach(L=>{L.sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});
-  PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items};savePlan();busy(0);
-  if(!items.length){toast('这一带没有找到地标',3500);openLandmarks();return;}
-  closeSheet();const on=items.filter(x=>UI.lmOn[x.cat]);fitPts([[h.lat,h.lng],...(on.length?on:items).map(x=>[x.lat,x.lng])]);setTimeout(()=>{if(V.z<12)flyTo(V.lat,V.lng,12,500);},450);
-  toast(`📍 找到 ${items.length} 个地标，已经标在地图上（按右边 📍 看清单）`,4500);}catch(e){busy(0);toast('找地标失败：'+(e.message||e),4000);openLandmarks();}}
+async function loadLandmarks(r){const h=hubLL();const a=`(around:${r},${h.lat.toFixed(5)},${h.lng.toFixed(5)})`;
+  /* 一种一种找（每种最多 30 个、25 秒），一种找不到也不会全部失败；先找打开了的种类 */
+  const Q={mall:['nwr["shop"="mall"]["name"]'],sch:['nwr["amenity"~"^(school|university|college)$"]["name"]'],hos:['nwr["amenity"="hospital"]["name"]'],stn:['node["railway"="station"]["name"]','node["public_transport"="station"]["name"]'],
+    hwy:['node["highway"="motorway_junction"]'],mkt:['nwr["shop"="supermarket"]["name"]'],fuel:['nwr["amenity"="fuel"]["name"]'],park:['nwr["leisure"="park"]["name"]']};
+  const order=Object.keys(CATS).sort((x,y)=>(UI.lmOn[y]?1:0)-(UI.lmOn[x]?1:0));const by={},seen=new Set(),bad=[];
+  PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items:[]};closeSheet();
+  for(let n=0;n<order.length;n++){const k=order[n];busy(1,`正在找地标… ${CATS[k].i} ${CATS[k].n}（${n+1} / ${order.length}）`);
+    try{const j=await overpass(`[out:json][timeout:25];(${Q[k].map(x=>x+a+';').join('')});out center tags 30;`,30000);
+      j.elements.forEach(e=>{const t=e.tags||{},c=e.center||e;if(c.lat==null||catOf(t)!==k)return;let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;
+        const key=k+'|'+nm.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:nm,lat:c.lat,lng:c.lon,d:Math.round(hav(h.lat,h.lng,c.lat,c.lon))});});
+      const items=[];Object.keys(CATS).forEach(q=>{const L=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});PLAN.lm.items=items;req();}
+    catch(e){bad.push(CATS[k].n);}}
+  busy(0);savePlan();const items=PLAN.lm.items;
+  if(!items.length){toast(bad.length?'网络太慢，地标找不到，请再按一次「找地标」或改 3 公里':'这一带没有找到地标',4500);openLandmarks();return;}
+  const on=items.filter(x=>UI.lmOn[x.cat]);fitPts([[h.lat,h.lng],...(on.length?on:items).map(x=>[x.lat,x.lng])]);setTimeout(()=>{if(V.z<12)flyTo(V.lat,V.lng,12,500);},450);
+  toast(`📍 找到 ${items.length} 个地标，已经标在地图上${bad.length?'（'+bad.join('、')+' 太慢没找到，可以再找一次）':''}`,5000);}
 function openLandmarks(){if(!PLAN){openSetup();return;}const L=PLAN.lm,h=hubLL();
   const list=L?Object.keys(CATS).map(k=>{const it=L.items.filter(x=>x.cat===k);if(!it.length)return '';return `<details ${UI.lmOn[k]?'open':''}><summary>${CATS[k].i} ${CATS[k].n}（${it.length}）</summary>${it.map((x,i)=>`<div class="li" data-lm="${L.items.indexOf(x)}"><span style="font-size:18px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${esc(x.name)}</b><small>直线 ${(x.d/1000).toFixed(1)} 公里</small></div><button data-go="${L.items.indexOf(x)}">🚗 / 🚶</button></div>`).join('')}</details>`;}).join(''):'';
   sheet('📍 周边地标',`<p class="hint" style="margin-top:0">中心：<b>${esc(L?L.name:h.name)}</b>${hubCondo()?'':'（设一个 ⭐ 主推盘，就会以它为中心）'}</p>
