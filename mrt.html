@@ -552,6 +552,10 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
     <div class="row"><button id="rlCopy">📋 复制中转站程序</button><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">打开 Cloudflare ↗</a></div>
     <input id="rlUrl" type="url" autocomplete="off" placeholder="https://xxx.xxx.workers.dev" value="${esc(relayUrl())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin-top:8px">
     <div class="row" style="margin-top:8px"><button class="pri" id="rlSave">💾 储存网址</button><button id="rlDel">🗑 不用中转站</button></div></div></details>
+   <details style="margin:0 0 12px;border:2px solid ${gKey()?'#047857':'#ea580c'};border-radius:12px;padding:8px 10px" ${gKey()?'':'open'}><summary style="font-weight:800">🗺 Google 地图 key（地标、📷 真实3D）<span id="mKS">${gKey()?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>'}</span></summary>
+    <p class="hint">用 Google 免费的 <b>Maps Demo Key</b>，不用绑卡，每天用完会停、不会收钱。跟 Prop 3D 用同一把。拿 key：<a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">developers.google.com/maps/demo-key</a></p>
+    <input id="mKey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(gKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
+    <div class="row" style="margin-top:8px"><button class="pri" id="mKSave">💾 储存</button><button id="mKDel">🗑 清除</button><button id="mKTest">🧪 测试 key</button></div><div id="mKMsg" class="hint" style="font-weight:700">${gKey()?'✅ 已储存：'+gKey().slice(0,4)+'••••'+gKey().slice(-4):''}</div></details>
    <div class="rgs">${Object.entries(REGIONS).map(([k,r])=>`<button data-rg="${k}" class="${UI.rg===k?'on':''}">${r.n.replace(/（.*）/,'')}</button>`).join('')}<button data-rg="view" class="${UI.rg==='view'?'on':''}">📍 目前地图</button></div>
    <p class="hint" style="margin:8px 0 4px">① 点一条线（颜色跟官方路线图一样，地图上也画出来了，直接点地图上的线也可以）</p>
    ${chips||`<p class="hint">${LINES.length?'':'正在找线路…'}</p>`}
@@ -576,6 +580,12 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
     try{const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+v},body:JSON.stringify({query:'Saville Cheras psf',max_results:1})});const j=await r.json().catch(()=>({}));
       m.innerHTML=r.ok?'<span style="color:#047857">✅ 这把 key 可以用</span>':'<span style="color:#b91c1c">❌ 不能用：HTTP '+r.status+' '+esc(JSON.stringify(j.detail||j.error||j).slice(0,160))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}
     catch(e){m.innerHTML='<span style="color:#b91c1c">❌ 连不上'+(relayUrl()?'中转站':' Tavily（可能被浏览器挡了，请设定下面的中转站）')+'：'+esc(e.message||String(e))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}};
+  const mkSet=v=>{try{if(v)localStorage.setItem(GK,v);else localStorage.removeItem(GK);}catch(_){}$('mKS').innerHTML=v?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>';$('mKMsg').innerHTML=v?'✅ 已储存：'+v.slice(0,4)+'••••'+v.slice(-4):'已清除';toast(v?'✅ Google 地图 key 已储存':'已清除');};
+  if($('mKSave'))$('mKSave').onclick=()=>{const v=$('mKey').value.trim();if(!v){toast('请先贴上 key');return;}if(!/^AIza[\w-]{20,}$/.test(v)){$('mKMsg').innerHTML='<span style="color:#b91c1c">这个看起来不像 Google 地图 key（应该是 AIza 开头）</span>';return;}mkSet(v);};
+  if($('mKDel'))$('mKDel').onclick=()=>{if(!confirmTwice('mk'))return;$('mKey').value='';mkSet('');};
+  if($('mKTest'))$('mKTest').onclick=async()=>{const m=$('mKMsg');const v=$('mKey').value.trim()||gKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
+    try{const L=await gPlaces(['shopping_mall'],3.1478,101.7101,3000,v);m.innerHTML='<span style="color:#047857">✅ 这把 key 可以找地标（测试找到 '+L.length+' 个商场）</span>';}
+    catch(e){m.innerHTML='<span style="color:#b91c1c">❌ '+esc(e.message||String(e))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}};
   if($('gKTest'))$('gKTest').onclick=async()=>{const m=$('gKMsg');const v=$('gKey').value.trim()||gemKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
     const tries=[];for(const mod of ['gemini-flash-latest','gemini-2.5-flash']){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':v},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]})});
       const j=await r.json().catch(()=>({}));if(r.ok){m.innerHTML='<span style="color:#047857">✅ 这把 key 可以用（'+mod+'）</span>';return;}tries.push(mod+'：HTTP '+r.status+' '+((j.error&&(j.error.status+' – '+j.error.message))||''));if(r.status!==404)break;}catch(e){tries.push(mod+'：网络错误 '+(e.message||e));break;}}
@@ -629,6 +639,16 @@ function catOf(t){if(t.shop==='mall')return 'mall';if(/^(school|university|colle
   if(t.railway==='station'||t.public_transport==='station')return 'stn';if(t.highway==='motorway_junction')return 'hwy';if(t.shop==='supermarket')return 'mkt';if(t.amenity==='fuel')return 'fuel';if(t.leisure==='park')return 'park';return null;}
 function hubCondo(){const cs=condos();return cs.find(c=>(DATA[c.k]||{}).feat)||(ACT&&ACT.c&&PLAN.condos.find(c=>c.k===ACT.c))||null;}
 function hubLL(){const c=hubCondo();if(c)return {lat:c.lat,lng:c.lng,name:c.name};const m=toLL(W/2,H/2);return {lat:m[0],lng:m[1],name:'地图中心'};}
+
+/* ===== 📍 用 Google 地点找地标（Maps Demo Key 免费，不用绑卡） ===== */
+const GTYPES={mall:['shopping_mall'],sch:['school','primary_school','secondary_school','university'],hos:['hospital'],stn:['train_station','subway_station','light_rail_station'],mkt:['supermarket'],fuel:['gas_station'],park:['park']};
+async function gPlaces(types,lat,lng,r,key){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
+  try{const res=await fetch('https://places.googleapis.com/v1/places:searchNearby',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'places.displayName,places.location,places.primaryType'},
+      body:JSON.stringify({includedTypes:types,maxResultCount:20,rankPreference:'DISTANCE',languageCode:'en',locationRestriction:{circle:{center:{latitude:lat,longitude:lng},radius:r}}})});
+    const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error('Google '+res.status+' '+((j.error&&j.error.status)||'')+' '+((j.error&&j.error.message)||'').slice(0,80));
+    return (j.places||[]).map(p=>({name:(p.displayName&&p.displayName.text)||'',lat:p.location&&p.location.latitude,lng:p.location&&p.location.longitude})).filter(p=>p.name&&p.lat!=null);}
+  catch(e){throw e.name==='AbortError'?new Error('Google 太久没回应'):e;}finally{clearTimeout(tm);}}
+
 let LMST=null;
 function lmReport(r){const ST=LMST||{};sheet('📍 找地标的结果',`<p class="hint" style="margin-top:0">每一种的结果（请截图给我，我就知道哪里出问题）：</p>${Object.keys(CATS).map(k=>`<div class="li"><span style="width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:${CATS[k].c}">${CATS[k].i}</span><div class="nm"><b>${CATS[k].n}</b><small>${esc(ST[k]||'没找')}</small></div></div>`).join('')}
    <p class="hint">中心：${esc((PLAN.lm&&PLAN.lm.name)||'')} · 半径 ${r/1000} 公里 · ${new Date().toTimeString().slice(0,5)}</p><div class="row"><button class="pri" id="lrAgain">🔁 用 3 公里再找一次</button><button id="lrList">📋 看找到的清单</button></div>`);
@@ -640,11 +660,13 @@ async function loadLandmarks(r){const h=hubLL();const a=`(around:${r},${h.lat.to
   const order=Object.keys(CATS).sort((x,y)=>(UI.lmOn[y]?1:0)-(UI.lmOn[x]?1:0));const by={},seen=new Set(),bad=[];
   PLAN.lm={lat:h.lat,lng:h.lng,name:h.name,r,items:[]};closeSheet();
   const ST={};for(let n=0;n<order.length;n++){const k=order[n];busy(1,`正在找地标… ${CATS[k].i} ${CATS[k].n}（${n+1} / ${order.length}）`);if(n)await new Promise(z=>setTimeout(z,900));
+    const GK0=gKey();if(GK0&&GTYPES[k]){try{const L=await gPlaces(GTYPES[k],h.lat,h.lng,r,GK0);L.forEach(p=>{const key=k+'|'+p.name.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:p.name,lat:p.lat,lng:p.lng,d:Math.round(hav(h.lat,h.lng,p.lat,p.lng))});});
+        const items=[];Object.keys(CATS).forEach(q=>{const L2=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L2.slice(0,15));});PLAN.lm.items=items;ST[k]='✅ Google '+L.length+' 个';req();continue;}catch(e){ST[k]='⚠ '+(e.message||e).slice(0,70)+'，改用免费地图';}}
     try{const j=await overpass(`[out:json][timeout:25];(${Q[k].map(x=>x+a+';').join('')});out center tags 30;`,30000);
       j.elements.forEach(e=>{const t=e.tags||{},c=e.center||e;if(c.lat==null||catOf(t)!==k)return;let nm=(t['name:en']||t.name||'').trim();if(k==='hwy')nm=nm||(t.ref?'出口 '+t.ref:'大路出入口');if(!nm)return;
         const key=k+'|'+nm.toLowerCase();if(seen.has(key))return;seen.add(key);(by[k]=by[k]||[]).push({cat:k,name:nm,lat:c.lat,lng:c.lon,d:Math.round(hav(h.lat,h.lng,c.lat,c.lon))});});
-      const items=[];Object.keys(CATS).forEach(q=>{const L=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});PLAN.lm.items=items;ST[k]='✅ '+((by[k]||[]).length)+' 个';req();}
-    catch(e){bad.push(CATS[k].n);ST[k]='❌ '+(e.message||String(e)).slice(0,60);}}
+      const items=[];Object.keys(CATS).forEach(q=>{const L=(by[q]||[]).sort((x,y)=>x.d-y.d);items.push(...L.slice(0,15));});PLAN.lm.items=items;ST[k]=(ST[k]?ST[k]+' → ':'')+'✅ '+((by[k]||[]).length)+' 个';req();}
+    catch(e){bad.push(CATS[k].n);ST[k]=(ST[k]?ST[k]+' → ':'')+'❌ '+(e.message||String(e)).slice(0,60);}}
   LMST=ST;
   busy(0);savePlan();const items=PLAN.lm.items;
   if(!items.length||bad.length>=3){lmReport(r);return;}
