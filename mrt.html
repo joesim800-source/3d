@@ -404,10 +404,10 @@ async function loadCondos(){if(!PLAN)return;const S=sel(),R=UI.radius;const G=ne
   /* 分段找（每次 5 个站），一段读不到也不会全部失败 */
   for(let i=0;i<S.length;i+=5){const part=S.slice(i,i+5);busy(1,`正在找公寓… ${Math.min(i+5,S.length)} / ${S.length} 个站`);
     const ar=`(around:${R+60},${part.map(s=>s.lat.toFixed(5)+','+s.lng.toFixed(5)).join(',')})`;
-    const q=`[out:json][timeout:60];(nwr["building"~"^(apartments|residential|condominium|flats)$"]["name"]${ar};nwr["residential"~"^(apartments|condominium|flats)$"]["name"]${ar};nwr["building"="yes"]["name"~"${CONDO_RE}",i]${ar};nwr["building"="commercial"]["name"~"(resid|suite|soho|serviced|kondo|condo)",i]${ar};nwr["landuse"="residential"]["name"~"${CONDO_RE}",i]${ar};);out center tags;`;
+    const q=`[out:json][timeout:60];(nwr["building"]["name"]["building"!~"^(commercial|retail|industrial|warehouse|school|university|college|kindergarten|mosque|church|temple|chapel|shrine|religious|hospital|public|government|civic|train_station|transportation|office|supermarket|kiosk|garage|garages|parking|service|roof|hut|shed|stadium|sports_hall|fire_station|toilets|bridge|construction)$"]${ar};nwr["residential"]["name"]${ar};nwr["landuse"="residential"]["name"]${ar};nwr["building:use"~"^(residential|apartments)$"]["name"]${ar};);out center tags;`;
     let j=null;for(let t=0;t<2&&!j;t++){try{j=await overpass(q);}catch(e){await new Promise(r=>setTimeout(r,1500));}}
     if(!j){bad++;continue;}
-    j.elements.forEach(e=>{const tg=e.tags||{};const nm=(tg['name:en']||tg.name||'').trim();const c=e.center||e;if(!nm||c.lat==null)return;if(/^(taman|kampung|kg\.?|jalan|lorong|persiaran|sekolah|masjid|surau|kuil|gereja|tnb|pencawang)\b/i.test(nm))return;
+    j.elements.forEach(e=>{const tg=e.tags||{};const nm=(tg['name:en']||tg.name||'').trim();const c=e.center||e;if(!nm||c.lat==null)return;if(/^(kampung|kg\.?|jalan|lorong|persiaran|sekolah|smk|sk|sjk|masjid|surau|kuil|gereja|tnb|pencawang|stesen|klinik|balai|dewan|pejabat|bangunan|wisma|menara\s+(?!residen))\b/i.test(nm)||/\b(mall|plaza|hospital|school|college|university|mosque|church|temple|bank|hotel|station|office|factory|kilang|warehouse|gudang|depot|clinic|police|bomba|petronas|shell|petron|caltex|tesco|aeon|giant|mydin|lotus|kfc|mcdonald)\b/i.test(nm))return;if(e.tags&&e.tags.landuse==='residential'&&/^taman\b/i.test(nm)&&!/(residen|apartment|kondo|condo|pangsapuri)/i.test(nm))return;
       const k=normName(nm.replace(/\s*[-–]?\s*(blok|block|tower|menara)\s*[A-Z0-9]{1,2}$/i,''));if(!k||/^(blok|block|tower|menara)?\s*[a-z0-9]{0,2}$/.test(k))return;
       const o=G.get(k)||{k,name:nm.replace(/\s*[-–]?\s*(blok|block|tower|menara)\s*[A-Z0-9]{1,2}$/i,''),la:0,lo:0,n:0};o.la+=c.lat;o.lo+=c.lon;o.n++;G.set(k,o);});}
   busy(0);
@@ -485,7 +485,7 @@ function openStation(sid){const s=PLAN.stations.find(x=>x.id===sid);if(!s)return
    <div class="row" style="margin-top:10px"><button class="pri" id="addC">＋ 加楼盘（打名字 / 在地图点）</button></div>`);
   $('shB').querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>openCondo(e.dataset.c));$('addC').onclick=()=>openAddCondos(sid);
   refresh(true);setTimeout(()=>flyVis(s.lat,s.lng,Math.max(15.6,V.z)),30);}
-function ipUrl(c,m){/* iProperty 每个盘的网址有编号，用 Google 只搜 iProperty 最稳 */return 'https://www.google.com/search?q='+encodeURIComponent(c.name+(m==='rent'?' for rent':' for sale')+' site:iproperty.com.my');}
+function ipUrl(c,m){/* iProperty 用 ?k= 关键字搜这个楼盘 */return 'https://www.iproperty.com.my/'+(m==='rent'?'rent':'sale')+'/all-residential/?k='+encodeURIComponent(c.name).replace(/%20/g,'+');}
 function openCondo(k,edit){const c=PLAN.condos.find(x=>x.k===k);if(!c)return;ACT={c:k,st:c.st};const d=dOf(c),s=PLAN.stations.find(x=>x.id===c.st)||{};
   const y=yieldOf(d),tr=tierOf(c),tname=tr==='ft'?'⭐ 主推':['未分档','入门','中位','高价'][tr];
   sheet(c.name,`<div id="cPh" class="cph"></div>${layView(d)}<p class="hint" style="margin-top:0"><span class="tag">${esc(s.name||'')}</span>${c.dist} 米 · 走路约 ${walkMin(c.dist)} 分钟 · ${tname}${d.demo?' · <b style="color:#b45309">示意数字，不是真实价格</b>':''}</p>
@@ -953,7 +953,7 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
   const H=[['name','楼盘'],['st','站'],['dist','离站'],['ask','现在叫价 psf'],['tx','以前成交 psf'],['diff','叫价 vs 成交'],['rent','月租'],['y','回报率'],['lay','户型']];
   const filled=rows.filter(r=>r.ask||r.tx||r.rent).length;
   sheet('📋 楼盘比较表',`<p class="hint" style="margin-top:0">${S.length} 个站 · ${rows.length} 个楼盘 · ${filled} 个有价钱。点表头可以排序，点楼盘看详细。${rows.some(r=>r.demo)?' <b style="color:#b45309">有「示意」的是演示数字。</b>':''}</p>
-   ${rows.length?`<div class="tbw"><table class="tb"><thead><tr>${H.map(([k,n])=>`<th data-sk="${k}">${n}${TBS.k===k?(TBS.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
+   ${rows.length&&filled<rows.length?`<div style="background:#eff6ff;border:2px solid #1d4ed8;border-radius:12px;padding:10px 12px;margin:0 0 10px"><b>还有 ${rows.length-filled} 个楼盘没有价钱</b><div class="hint" style="margin:4px 0 8px">按下面，自动上网查现在叫价、以前成交价、月租（要 Gemini key：${gemKey()?'<b style="color:#047857">✅ 已储存</b>':'<b style="color:#b45309">还没放</b>'}）。</div><button class="pri" id="tbWeb2" style="width:100%;background:#1d4ed8;border-color:#1d4ed8">🌐 自动查全部价钱</button></div>`:''}${rows.length?`<div class="tbw"><table class="tb"><thead><tr>${H.map(([k,n])=>`<th data-sk="${k}">${n}${TBS.k===k?(TBS.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
    ${rows.map(r=>`<tr data-ck="${esc(r.c.k)}"><td><b>${esc(r.c.short||r.c.name)}</b>${r.demo?'<span class="sm" style="color:#b45309">示意</span>':r.web?'<span class="sm">🌐 网上查</span>':''}</td><td>${esc(r.st)}</td><td>${r.dist} 米<span class="sm">走 ${walkMin(r.dist)} 分钟</span></td>
      <td>${r.ask?'<b>RM'+Math.round(r.ask)+'</b>'+(r.tot?'<span class="sm">约 '+fmtRM(r.tot)+'</span>':''):'—'}</td>
      <td>${r.tx?'RM'+Math.round(r.tx)+(r.d.txn?'<span class="sm">'+r.d.txn+' 笔'+(r.d.web&&r.d.web.per?' · '+esc(r.d.web.per):'')+'</span>':''):'—'}</td>
@@ -963,7 +963,7 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
    <p class="hint">「以前成交」= 真的成交价（Brickz / NAPIC）；「现在叫价」= 现在卖家开的价（iProperty / PropertyGuru）。叫价比成交高很多，表示卖家开价偏高。</p>`);
   $('shB').querySelectorAll('[data-sk]').forEach(th=>th.onclick=()=>{const k=th.dataset.sk;if(k==='lay')return;TBS=TBS.k===k?{k,d:-TBS.d}:{k,d:1};openTable();});
   $('shB').querySelectorAll('[data-ck]').forEach(tr=>tr.onclick=()=>openCondo(tr.dataset.ck));
-  $('tbWeb').onclick=webAll;$('tbFind').onclick=webFind;$('tbCsv').onclick=exportCSV;}
+  $('tbWeb').onclick=webAll;if($('tbWeb2'))$('tbWeb2').onclick=webAll;$('tbFind').onclick=webFind;$('tbCsv').onclick=exportCSV;}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
