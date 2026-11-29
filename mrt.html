@@ -537,10 +537,14 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
    <details style="margin-top:10px" ${gemKey()?'':'open'}><summary>🤖 Gemini key（网上查价钱用）<span id="gKS">${gkStat()}</span></summary>
     <p class="hint">跟 Prop 3D 用同一把。只存在这台机，不会上传。免费拿：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a></p>
     <input id="gKey" type="password" autocomplete="off" placeholder="AQ.… 或 AIza…" value="${esc(gemKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
-    <div class="row" style="margin-top:8px"><button class="pri" id="gKSave">💾 储存</button><button id="gKDel">🗑 清除</button></div><div id="gKMsg" class="hint" style="font-weight:700">${gemKey()?'✅ 已储存：'+gkMask():''}</div></details>
+    <div class="row" style="margin-top:8px"><button class="pri" id="gKSave">💾 储存</button><button id="gKDel">🗑 清除</button><button id="gKTest">🧪 测试 key</button></div><div id="gKMsg" class="hint" style="font-weight:700">${gemKey()?'✅ 已储存：'+gkMask():''}</div></details>
    <p class="hint">线路、站点、楼名来自免费的 OpenStreetMap。价格要自己填、用 Excel 导入，或按 🌐 网上查。</p>`);
   const gkSet=v=>{try{if(v)localStorage.setItem('prop3d-gkey',v);else localStorage.removeItem('prop3d-gkey');}catch(_){}$('gKS').innerHTML=gkStat();$('gKMsg').innerHTML=v?'✅ 已储存：'+gkMask():'已清除';toast(v?'✅ Gemini key 已储存':'已清除');};
   if($('gKSave'))$('gKSave').onclick=()=>{const v=$('gKey').value.trim();if(!v){toast('请先贴上 key');return;}if(!/^(AIza[\w-]{20,}|AQ\.[\w.-]{20,})$/.test(v)){$('gKMsg').innerHTML='<span style="color:#b91c1c">这个看起来不像 Gemini key（应该是 AQ. 或 AIza 开头）</span>';return;}gkSet(v);};
+  if($('gKTest'))$('gKTest').onclick=async()=>{const m=$('gKMsg');const v=$('gKey').value.trim()||gemKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
+    const tries=[];for(const mod of ['gemini-flash-latest','gemini-2.5-flash']){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':v},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]})});
+      const j=await r.json().catch(()=>({}));if(r.ok){m.innerHTML='<span style="color:#047857">✅ 这把 key 可以用（'+mod+'）</span>';return;}tries.push(mod+'：HTTP '+r.status+' '+((j.error&&(j.error.status+' – '+j.error.message))||''));if(r.status!==404)break;}catch(e){tries.push(mod+'：网络错误 '+(e.message||e));break;}}
+    m.innerHTML='<span style="color:#b91c1c">❌ 不能用。Google 的回复：<br>'+esc(tries.join('<br>')).replace(/&lt;br&gt;/g,'<br>')+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';};
   if($('gKDel'))$('gKDel').onclick=()=>{if(!confirmTwice('gk'))return;$('gKey').value='';gkSet('');};
   document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{const k=b.dataset.rg;if(k==='view'){const a=toLL(0,H),c=toLL(W,0);findLines([a[0],a[1],c[0],c[1]].map(v=>+v.toFixed(4)),'view');}else{const r=REGIONS[k];V.lat=(r.b[0]+r.b[2])/2;V.lng=(r.b[1]+r.b[3])/2;V.z=10.5;req();findLines(r.b,k);}});
   document.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>loadLine(+b.dataset.ln));
