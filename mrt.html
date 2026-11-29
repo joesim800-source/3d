@@ -495,7 +495,7 @@ function openCondo(k,edit){const c=PLAN.condos.find(x=>x.k===k);if(!c)return;ACT
    <div><small>月租</small><b>${+d.rmin?'RM'+d.rmin+(+d.rmax?'–'+d.rmax:''):'—'}</b><em>${y?'回报率约 '+y.toFixed(1)+'%':'填面积可算回报率'}</em></div>
    <div><small>叫价 vs 成交</small><b style="font-size:15px">${gapTxt(d)||'—'}</b><em>${d.tenure?esc(d.tenure):''}${d.yr?' · '+d.yr+' 年':''}${d.units?' · '+d.units+' 户':''}</em></div></div>
    <div class="row"><button class="${d.feat?'on':'gold'}" id="cFt">${d.feat?'⭐ 已是主推（再按取消）':'⭐ 设为主推'}</button><button id="cRm" style="color:#b91c1c;border-color:#fca5a5">🗑 删除这个盘</button></div>
-   <div class="row" style="margin-top:8px"><button class="pri" id="cWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 网上查价钱（Gemini）</button><span class="hint" style="align-self:center">${gemKey()?'<b style="color:#047857">✅ key 已储存</b>':'<b style="color:#b45309">⚠ 还没放 key</b>'}</span></div>${webInfo(d)}<div id="cWebR"></div>
+   <div class="row" style="margin-top:8px"><button class="pri" id="cWeb" style="background:#1d4ed8;border-color:#1d4ed8">🌐 网上查价钱</button><span class="hint" style="align-self:center">${tvKey()?'<b style="color:#047857">✅ 用 Tavily</b>':gemKey()?'<b style="color:#047857">✅ 用 Gemini</b>':'<b style="color:#b45309">⚠ 还没放 key</b>'}</span></div>${webInfo(d)}<div id="cWebR"></div>
    <div class="row" style="margin-top:8px"><a class="btn" href="${ipUrl(c,'sale')}" target="_blank" rel="noopener">🏷 iProperty 买卖价 ↗</a><a class="btn" href="${ipUrl(c,'rent')}" target="_blank" rel="noopener">🔑 iProperty 租金 ↗</a></div>
    <div class="row" style="margin-top:8px"><button class="pri" id="cDrv">🚗 开车去 ${esc(s.name||'')} 站</button><button id="cWlk">🚶 走路去 ${esc(s.name||'')} 站</button></div>
    <div class="row" style="margin-top:8px"><button id="cLm">📍 周边地标</button><button id="cRt">🛣 更多路线</button></div>
@@ -538,10 +538,14 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
   const chips=KO.map(k=>{const L=G.filter(g=>g.kind===k);if(!L.length)return '';
     return `<div class="lk">${k}</div><div class="lcs">${L.map(g=>`<button class="lc${PLAN&&g.ids.includes(PLAN.lineId)?' on':''}" style="--c:${g.col}" data-ln="${g.id}"><i></i>${esc(g.name)}</button>`).join('')}</div>`;}).join('');
   sheet('选择路线',`
-   <details style="margin:0 0 12px;border:2px solid ${gemKey()?'#047857':'#7c3aed'};border-radius:12px;padding:8px 10px" ${gemKey()?'':'open'}><summary style="font-weight:800">⓪ 连接 Gemini（找楼盘、查价钱用）<span id="gKS">${gkStat()}</span></summary>
+   <details style="margin:0 0 12px;border:2px solid ${gemKey()?'#047857':'#7c3aed'};border-radius:12px;padding:8px 10px" ${gemKey()?'':'open'}><summary style="font-weight:800">⓪ 连接 Gemini（找漏掉的楼盘用）<span id="gKS">${gkStat()}</span></summary>
     <p class="hint">跟 Prop 3D 用同一把。只存在这台机，不会上传。免费拿：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a></p>
     <input id="gKey" type="password" autocomplete="off" placeholder="AQ.… 或 AIza…" value="${esc(gemKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
     <div class="row" style="margin-top:8px"><button class="pri" id="gKSave">💾 储存</button><button id="gKDel">🗑 清除</button><button id="gKTest">🧪 测试 key</button></div><div id="gKMsg" class="hint" style="font-weight:700">${gemKey()?'✅ 已储存：'+gkMask():''}</div></details>
+   <details style="margin:0 0 12px;border:2px solid ${tvKey()?'#047857':'#1d4ed8'};border-radius:12px;padding:8px 10px" ${tvKey()?'':'open'}><summary style="font-weight:800">💰 价钱搜索 key（Tavily，查叫价 / 成交 / 租金）<span id="tKS">${tvKey()?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>'}</span></summary>
+    <p class="hint">有放这把，查价钱就用它；没有就用 Gemini。免费拿（每月 1,000 次，不用信用卡）：<a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a>，key 是 tvly- 开头。只存在这台机。</p>
+    <input id="tKey" type="password" autocomplete="off" placeholder="tvly-…" value="${esc(tvKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
+    <div class="row" style="margin-top:8px"><button class="pri" id="tKSave">💾 储存</button><button id="tKDel">🗑 清除</button><button id="tKTest">🧪 测试 key</button></div><div id="tKMsg" class="hint" style="font-weight:700">${tvKey()?'✅ 已储存：'+tvKey().slice(0,5)+'••••'+tvKey().slice(-4):''}</div></details>
    <div class="rgs">${Object.entries(REGIONS).map(([k,r])=>`<button data-rg="${k}" class="${UI.rg===k?'on':''}">${r.n.replace(/（.*）/,'')}</button>`).join('')}<button data-rg="view" class="${UI.rg==='view'?'on':''}">📍 目前地图</button></div>
    <p class="hint" style="margin:8px 0 4px">① 点一条线（颜色跟官方路线图一样，地图上也画出来了，直接点地图上的线也可以）</p>
    ${chips||`<p class="hint">${LINES.length?'':'正在找线路…'}</p>`}
@@ -556,6 +560,13 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
    <p class="hint">线路、站点、楼名来自免费的 OpenStreetMap。价格要自己填、用 Excel 导入，或按 🌐 网上查。</p>`);
   const gkSet=v=>{try{if(v)localStorage.setItem('prop3d-gkey',v);else localStorage.removeItem('prop3d-gkey');}catch(_){}$('gKS').innerHTML=gkStat();$('gKMsg').innerHTML=v?'✅ 已储存：'+gkMask():'已清除';toast(v?'✅ Gemini key 已储存':'已清除');};
   if($('gKSave'))$('gKSave').onclick=()=>{const v=$('gKey').value.trim();if(!v){toast('请先贴上 key');return;}if(!/^(AIza[\w-]{20,}|AQ\.[\w.-]{20,})$/.test(v)){$('gKMsg').innerHTML='<span style="color:#b91c1c">这个看起来不像 Gemini key（应该是 AQ. 或 AIza 开头）</span>';return;}gkSet(v);};
+  const tkSet=v=>{try{if(v)localStorage.setItem('rcm-tvkey',v);else localStorage.removeItem('rcm-tvkey');}catch(_){}$('tKS').innerHTML=v?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>';$('tKMsg').innerHTML=v?'✅ 已储存：'+v.slice(0,5)+'••••'+v.slice(-4):'已清除';toast(v?'✅ 价钱搜索 key 已储存':'已清除');};
+  if($('tKSave'))$('tKSave').onclick=()=>{const v=$('tKey').value.trim();if(!v){toast('请先贴上 key');return;}if(!/^tvly-[\w-]{10,}$/.test(v)){$('tKMsg').innerHTML='<span style="color:#b91c1c">这个看起来不像 Tavily key（应该是 tvly- 开头）</span>';return;}tkSet(v);};
+  if($('tKDel'))$('tKDel').onclick=()=>{if(!confirmTwice('tk'))return;$('tKey').value='';tkSet('');};
+  if($('tKTest'))$('tKTest').onclick=async()=>{const m=$('tKMsg');const v=$('tKey').value.trim()||tvKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
+    try{const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+v},body:JSON.stringify({query:'Saville Cheras psf',max_results:1})});const j=await r.json().catch(()=>({}));
+      m.innerHTML=r.ok?'<span style="color:#047857">✅ 这把 key 可以用</span>':'<span style="color:#b91c1c">❌ 不能用：HTTP '+r.status+' '+esc(JSON.stringify(j.detail||j.error||j).slice(0,160))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}
+    catch(e){m.innerHTML='<span style="color:#b91c1c">❌ 连不上 Tavily：'+esc(e.message||String(e))+'</span><br><span class="hint">请把这段红字拍照发给我。</span>';}};
   if($('gKTest'))$('gKTest').onclick=async()=>{const m=$('gKMsg');const v=$('gKey').value.trim()||gemKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
     const tries=[];for(const mod of ['gemini-flash-latest','gemini-2.5-flash']){try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+mod+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':v},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with the word OK'}]}]})});
       const j=await r.json().catch(()=>({}));if(r.ok){m.innerHTML='<span style="color:#047857">✅ 这把 key 可以用（'+mod+'）</span>';return;}tries.push(mod+'：HTTP '+r.status+' '+((j.error&&(j.error.status+' – '+j.error.message))||''));if(r.status!==404)break;}catch(e){tries.push(mod+'：网络错误 '+(e.message||e));break;}}
@@ -797,11 +808,11 @@ function gkMask(){const k=gemKey();return k?k.slice(0,k.startsWith('AQ.')?5:4)+'
 function gkStat(){return gemKey()?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>';}
 function gemKey(){try{return localStorage.getItem('prop3d-gkey')||'';}catch(e){return '';}}
 function gemModel(){try{return localStorage.getItem('prop3d-gmodel')||'gemini-flash-latest';}catch(e){return 'gemini-flash-latest';}}
-function needKey(){if(gemKey())return false;sheet('🤖 先放 Gemini key',`<p class="hint" style="margin-top:0">网上查价钱要用 Google Gemini（免费）。如果你在 Prop 3D 已经放过，这里会自动用同一把。</p>
+function needKey(price){if(gemKey()||(price&&tvKey()))return false;sheet('🤖 先放 Gemini key',`<p class="hint" style="margin-top:0">网上查价钱要用 Google Gemini（免费）。如果你在 Prop 3D 已经放过，这里会自动用同一把。</p>
   <input id="gk2" type="password" autocomplete="off" placeholder="AQ.… 或 AIza…" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin:6px 0">
   <p class="hint">免费拿 key：<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>。只存在这台机。</p><button class="pri" id="gk2s" style="width:100%">保存</button>`);
   $('gk2s').onclick=()=>{const v=$('gk2').value.trim();if(!v)return;try{localStorage.setItem('prop3d-gkey',v);}catch(e){}toast('✅ Gemini key 已储存，再按一次 🌐 就可以查',3500);closeSheet();};return true;}
-async function webAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||'';
+async function gemAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||'';
   const prompt=`You are a Malaysian property data researcher. Use Google Search to find CURRENT market data for the residential project "${c.name}" near ${st} station (lat ${c.lat.toFixed(5)}, lng ${c.lng.toFixed(5)}), Malaysia.
 Find, only from real web pages you can cite (iProperty, PropertyGuru, Mudah, EdgeProp, Brickz, NAPIC):
 - ask_psf: typical current asking price for sale in RM per sq ft (median of current listings)
@@ -830,21 +841,21 @@ function webHTML(r){if(!r.ok)return `<p class="hint">❌ 网上找不到这个�
 function webApply(c,r){const d=dOf(c);['ask','tx','txn','rmin','rmax','size','yr','units'].forEach(k=>{if(r[k])d[k]=Math.round(r[k]);});if(r.tenure)d.tenure=r.tenure;d.demo=false;
   d.web={at:new Date().toISOString().slice(0,10),src:r.src,per:r.per};saveData();}
 function webInfo(d){if(!d.web)return d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'';return (d.note?`<p class="hint">📝 ${esc(d.note)}</p>`:'')+`<p class="hint">🌐 价钱是 ${esc(d.web.at)} 网上查的${d.web.per?'（成交 '+esc(d.web.per)+'）':''}：${(d.web.src||[]).slice(0,3).map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · ')||'没有来源'}</p>`;}
-async function webOne(c){if(needKey())return;const box=$('cWebR');if(box)box.innerHTML='<p class="hint">🌐 正在网上查 '+esc(c.name)+'…（大约 10–20 秒）</p>';
+async function webOne(c){if(needKey(1))return;const box=$('cWebR');if(box)box.innerHTML='<p class="hint">🌐 正在网上查 '+esc(c.name)+'…（大约 10–20 秒）</p>';
   try{const r=await webAsk(c);if(!$('cWebR'))return;$('cWebR').innerHTML=webHTML(r)+(r.ok&&(r.ask||r.tx||r.rmin)?`<div class="row"><button class="pri" id="cWebOk">✅ 填进去</button></div>`:'');
     if($('cWebOk'))$('cWebOk').onclick=()=>{webApply(c,r);refresh();openCondo(c.k);toast('已填进去');};}
   catch(e){if($('cWebR'))$('cWebR').innerHTML=`<p class="hint" style="color:#b91c1c">查不到：${esc(e.message||String(e))}</p>`;}}
 let WEBSTOP=false;
-async function webAll(){if(needKey())return;const L=condos().filter(c=>{const d=DATA[c.k]||{};return !d.web&&!(+d.ask&&!d.demo);});
+async function webAll(){if(needKey(1))return;const L=condos().filter(c=>{const d=DATA[c.k]||{};return !d.web&&!(+d.ask&&!d.demo);});
   if(!L.length){toast('全部楼盘都已经有价钱了');return;}WEBSTOP=false;const R=[];
-  sheet('🌐 全线网上查价钱',`<p class="hint" style="margin-top:0">要查 <b>${L.length}</b> 个楼盘（已经有真实价钱的会跳过）。Gemini 免费版每分钟只能查几次，所以一个一个慢慢查，大约每个 10 秒。可以先关掉这个画面做别的。</p>
+  sheet('🌐 全线网上查价钱',`<p class="hint" style="margin-top:0">要查 <b>${L.length}</b> 个楼盘（已经有真实价钱的会跳过）。${tvKey()?'用 Tavily 查，每个大约 3–5 秒。':'用 Gemini 查，免费版每分钟只能查几次，每个大约 10 秒。'}可以先关掉这个画面做别的。</p>
    <div id="waP" class="hint"></div><div id="waL"></div><div class="row"><button id="waStop">⏹ 停</button><button class="pri" id="waOk" style="display:none">✅ 把打勾的全部填进去</button></div>`);
   $('waStop').onclick=()=>{WEBSTOP=true;};
   const show=()=>{const el=$('waL');if(!el)return;el.innerHTML=R.map((x,i)=>`<label class="li" style="align-items:flex-start"><input type="checkbox" data-wa="${i}" ${x.r&&x.r.ok&&(x.r.ask||x.r.tx||x.r.rmin)?'checked':'disabled'} style="width:22px;height:22px;margin-top:2px"><div class="nm"><b>${esc(x.c.name)}</b><small>${x.err?'❌ '+esc(x.err):!x.r.ok?'❌ 找不到':`叫价 ${x.r.ask?'RM'+Math.round(x.r.ask):'—'} · 成交 ${x.r.tx?'RM'+Math.round(x.r.tx):'—'} · 租 ${x.r.rmin?'RM'+Math.round(x.r.rmin)+(x.r.rmax?'–'+Math.round(x.r.rmax):''):'—'} · ${x.r.src.length} 个来源`}</small></div></label>`).join('');
     if($('waOk'))$('waOk').style.display=R.some(x=>x.r&&x.r.ok)?'':'none';};
   for(let i=0;i<L.length&&!WEBSTOP;i++){const c=L[i];if($('waP'))$('waP').textContent=`正在查 ${i+1} / ${L.length}：${c.name}…`;
     try{R.push({c,r:await webAsk(c)});}catch(e){R.push({c,err:e.message||String(e)});if(/额度/.test(e.message||'')){await new Promise(r=>setTimeout(r,30000));}if(/key/.test(e.message||''))break;}
-    show();if(i<L.length-1)await new Promise(r=>setTimeout(r,6500));}
+    show();if(i<L.length-1)await new Promise(r=>setTimeout(r,tvKey()?1200:6500));}
   if($('waP'))$('waP').textContent=`查完 ${R.length} 个。打勾的是找到资料的，可以按来源核对后再填进去。`;show();
   if($('waOk'))$('waOk').onclick=()=>{let n=0;document.querySelectorAll('[data-wa]').forEach(b=>{if(b.checked){const x=R[+b.dataset.wa];if(x&&x.r){webApply(x.c,x.r);n++;}}});refresh();toast(`已填进去 ${n} 个`);openOverview();};}
 
@@ -976,6 +987,35 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
   $('shB').querySelectorAll('[data-sk]').forEach(th=>th.onclick=()=>{const k=th.dataset.sk;if(k==='lay'||k==='del')return;TBS=TBS.k===k?{k,d:-TBS.d}:{k,d:1};openTable();});
   $('shB').querySelectorAll('[data-ck]').forEach(tr=>tr.onclick=()=>openCondo(tr.dataset.ck));
   $('tbWeb').onclick=webAll;if($('tbWeb2'))$('tbWeb2').onclick=webAll;$('tbFind').onclick=webFind;$('tbCsv').onclick=exportCSV;$('tbImp').onclick=()=>$('fileIn').click();$('tbClean').onclick=()=>{const L=condos().filter(c=>{const d=DATA[c.k]||{};return !((+d.ask||+d.tx||+d.rmin)&&!d.demo);});if(!L.length){toast('全部都有价钱');return;}if(!confirmTwice('clean'))return;const ks=new Set(L.map(c=>c.k));PLAN.condos=PLAN.condos.filter(c=>!ks.has(c.k));PLAN.hidden=[...new Set([...(PLAN.hidden||[]),...ks])];savePlan();refresh();toast(`拿掉了 ${L.length} 个没有价钱的`);openTable();};}
+
+
+/* ===== 💰 价钱搜索 key（Tavily）：专门查叫价 / 成交 / 租金；没有就用 Gemini ===== */
+function tvKey(){try{return localStorage.getItem('rcm-tvkey')||'';}catch(e){return '';}}
+async function webAsk(c){if(tvKey())return tvAsk(c);if(gemKey())return gemAsk(c);throw new Error('还没放价钱搜索 key（☰ 路线 → 💰 价钱搜索）');}
+async function tvSearch(q,domains){const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tvKey()},
+    body:JSON.stringify({query:q,search_depth:'basic',max_results:8,include_answer:false,include_domains:domains,country:'malaysia'})});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const m=(j.detail&&(j.detail.error||j.detail))||j.error||('HTTP '+r.status);throw new Error(r.status===401||r.status===403?'价钱搜索 key 不能用（'+String(m).slice(0,80)+'）':r.status===429||r.status===432||r.status===433?'Tavily 免费额度用完了':String(m).slice(0,120));}
+  return j.results||[];}
+function nmWords(n){return condoKey(n).split(' ').filter(w=>w.length>=3);}
+function aboutIt(r,c){const t=(r.title+' '+r.content+' '+r.url).toLowerCase(),W=nmWords(c.name);return W.length?W.every(w=>t.includes(w))||W.filter(w=>t.includes(w)).length>=Math.max(1,W.length-1):true;}
+function nums(txt,re,lo,hi){const out=[];let m;re.lastIndex=0;while((m=re.exec(txt))){const v=+String(m[1]).replace(/,/g,'');if(v>=lo&&v<=hi)out.push(v);}return out;}
+async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||'';const nm=c.name,src=[],add=r=>{if(!src.some(x=>x.u===r.url))src.push({t:r.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],u:r.url});};
+  const D1=['iproperty.com.my','propertyguru.com.my','edgeprop.my','mudah.my'],D2=['list.my','brickz.my','edgeprop.my','iproperty.com.my','myrumahbaru.com'];
+  /* ① 现在叫价 psf */
+  let R=(await tvSearch(`${nm} ${st} for sale price psf`,D1)).filter(r=>aboutIt(r,c)&&!/\/rent|for-rent|for rent/i.test(r.url+r.title));
+  let A=[];R.forEach(r=>{const v=nums(r.content,/RM\s?([\d,]{3,6}(?:\.\d+)?)\s*(?:\/\s*sq\.?\s*ft|psf|per sq)/gi,150,6000);if(v.length){A.push(...v);add(r);}});
+  const ask=A.length?Math.round(med(A)):null;await new Promise(z=>setTimeout(z,400));
+  /* ② 以前成交 psf */
+  R=(await tvSearch(`${nm} transaction price median psf`,D2)).filter(r=>aboutIt(r,c));let T=[],txn=null,per='';
+  R.forEach(r=>{const t=r.content;let v=nums(t,/median[^.]{0,80}?(?:psf|per square foot|price per sq)[^\d]{0,40}RM\s?([\d,]{3,6})/gi,150,6000);if(!v.length)v=nums(t,/median\s*psf[^\d]{0,20}RM\s?([\d,]{3,6})/gi,150,6000);if(!v.length)v=nums(t,/median transacted price of RM\s?([\d,]{3,6}) per sq/gi,150,6000);
+    if(v.length){T.push(...v);add(r);const n=t.match(/(\d{1,4})\s*(?:subsale\s*)?transactions/i);if(n&&!txn)txn=+n[1];const y=t.match(/(20\d\d)\s*[-–]\s*(20\d\d)/);if(y&&!per)per=y[1]+'-'+y[2];}});
+  const tx=T.length?Math.round(med(T)):null;await new Promise(z=>setTimeout(z,400));
+  /* ③ 月租 */
+  R=(await tvSearch(`${nm} ${st} for rent RM per month`,D1)).filter(r=>aboutIt(r,c));let M=[];
+  R.forEach(r=>{const t=r.content;let v=nums(t,/RM\s?([\d,]{3,6})\s*(?:\/\s*mo|per month|\/month|monthly)/gi,300,40000);const rg=t.match(/(?:rent|rental)[^.]{0,40}?RM\s?([\d,]{3,6})\s*[-–]\s*RM\s?([\d,]{3,6})/i);if(rg)v.push(+rg[1].replace(/,/g,''),+rg[2].replace(/,/g,''));v=v.filter(x=>x>=300&&x<=40000);if(v.length){M.push(...v);add(r);}});
+  M.sort((a,b)=>a-b);const rmin=M.length?M[Math.floor(M.length*0.15)]:null,rmax=M.length?M[Math.min(M.length-1,Math.floor(M.length*0.85))]:null;
+  const ok=!!(ask||tx||rmin);
+  return {ok,ask,tx,txn,per,rmin,rmax,size:null,tenure:'',yr:null,units:null,note:ok?`Tavily 搜到：叫价 ${A.length} 个数字、成交 ${T.length} 个、租金 ${M.length} 个，取中位数`:'',src:src.slice(0,6)};}
 
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
