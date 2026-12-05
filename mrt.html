@@ -1285,22 +1285,27 @@ async function osrmMx(S,D){const P=[...S,...D];const co=P.map(p=>p.lng.toFixed(6
   const si=S.map((_,i)=>i).join(';'),di=D.map((_,i)=>i+S.length).join(';');const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),25000);
   const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${co}?sources=${si}&destinations=${di}&annotations=duration,distance`,{signal:ac.signal});clearTimeout(tm);const j=await r.json();
   if(!j.durations)throw new Error('导航服务没回应');return {t:j.durations,d:j.distances||[]};}
-async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}busy(1,'正在找附近 highway 的上下口…');
-  try{const a=`(around:R,${o.lat.toFixed(5)},${o.lng.toFixed(5)})`;
-    const j=await overpass(`[out:json][timeout:40];(way["highway"~"^(motorway_link|trunk_link)$"]${a.replace('R',5000)};way["highway"~"^(motorway|trunk)$"]${a.replace('R',6000)};);out geom tags;`,45000);
-    const key=q=>q.lat.toFixed(6)+','+q.lon.toFixed(6);const HN=new Map(),LK=[];
-    for(const e of j.elements||[]){if(!e.geometry||e.geometry.length<2)continue;const t=e.tags||{};
-      if(/_link$/.test(t.highway)){if(t.oneway==='no')continue;const g=t.oneway==='-1'?e.geometry.slice().reverse():e.geometry;LK.push({g,t,s:key(g[0]),e:key(g[g.length-1])});}
-      else{const nm=t.name||t['name:en']||t.ref||'大路';const rf=t.ref||'';e.geometry.forEach(q=>{const k=key(q);if(!HN.has(k))HN.set(k,{nm,rf,mw:t.highway==='motorway'});});}}
+async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}closeSheetQuiet();busy(1,'正在找附近 highway 的上下口…（大约 5–20 秒）');
+  try{const ll=`${o.lat.toFixed(5)},${o.lng.toFixed(5)}`;
+    /* 轻的问法：只拿匝道（有坐标）+ 接到匝道的 highway（只拿名字和点号，不拿整条线），在 KL 也很快 */
+    const q=`[out:json][timeout:30];way["highway"~"^(motorway_link|trunk_link)$"](around:4500,${ll})->.l;.l out body geom;node(w.l)->.n;way(bn.n)["highway"~"^(motorway|trunk)$"]->.h;.h out body;`;
+    let j=null,err=null;for(let t=0;t<2&&!j;t++){try{j=await overpass(q,30000);}catch(e){err=e;busy(1,'地图资料库有点忙，再试一次…');await new Promise(r=>setTimeout(r,1500));}}
+    if(!j)throw err||new Error('网络');
+    const HN=new Map(),LK=[];
+    for(const e of j.elements||[]){if(e.type!=='way')continue;const t=e.tags||{};
+      if(/_link$/.test(t.highway)){if(!e.geometry||!e.nodes||e.geometry.length<2||t.oneway==='no')continue;let g=e.geometry,nd=e.nodes;if(t.oneway==='-1'){g=g.slice().reverse();nd=nd.slice().reverse();}LK.push({g,t,s:nd[0],e:nd[nd.length-1]});}
+      else{const nm=t.name||t['name:en']||t.ref||'大路',mw=t.highway==='motorway';(e.nodes||[]).forEach(k=>{const h=HN.get(k);if(!h||(mw&&!h.mw))HN.set(k,{nm,rf:t.ref||'',mw});});}}
     const byS=new Map(),byE=new Map();LK.forEach(l=>{(byS.get(l.s)||byS.set(l.s,[]).get(l.s)).push(l);(byE.get(l.e)||byE.set(l.e,[]).get(l.e)).push(l);});
-    const dest=L=>{for(const l of L){const t=l.t;const d=t.destination||t['destination:ref']||t['destination:street']||t.exit_to||'';if(d)return d.split(';').slice(0,2).join(' / ');}return '';};
+    const dest=L=>{for(const l of L.slice().reverse()){const t=l.t;const d=t.destination||t['destination:ref']||t['destination:street']||t.exit_to||'';if(d)return d.split(';').slice(0,2).join(' / ');}return '';};
+    /* 本地那一头：不在 highway 上，或者是在普通大道（trunk）上而另一头是不同名字的 highway */
+    const local=(k,other)=>{const h=HN.get(k);if(!h)return true;const ho=HN.get(other);return !h.mw&&ho&&ho.nm!==h.nm;};
     const IN=[],OUT=[];
-    /* 上匝道：尾巴接到 highway，往回走到本地路那一头 */
-    LK.forEach(l=>{if(!HN.has(l.e)||HN.has(l.s))return;let chain=[l],cur=l;for(let k=0;k<6;k++){const pr=(byE.get(cur.s)||[]).filter(x=>!chain.includes(x));if(!pr.length)break;cur=pr[0];chain.unshift(cur);if(HN.has(cur.s))return;}
-      const st=chain[0].g[0],en=l.g[l.g.length-2]||l.g[l.g.length-1],h=HN.get(l.e);IN.push({hw:h.nm,rf:h.rf,to:dest(chain),gate:{lat:st.lat,lng:st.lon},snap:{lat:en.lat,lng:en.lon},mrg:{lat:l.g[l.g.length-1].lat,lng:l.g[l.g.length-1].lon}});});
-    /* 下匝道：头接 highway，往前走到本地路那一头 */
-    LK.forEach(l=>{if(!HN.has(l.s)||HN.has(l.e))return;let chain=[l],cur=l;for(let k=0;k<6;k++){const nx=(byS.get(cur.e)||[]).filter(x=>!chain.includes(x));if(!nx.length)break;cur=nx[0];chain.push(cur);if(HN.has(cur.e))return;}
-      const en=cur.g[cur.g.length-1],st=l.g[1]||l.g[0],h=HN.get(l.s);OUT.push({hw:h.nm,rf:h.rf,to:dest(chain),gate:{lat:en.lat,lng:en.lon},snap:{lat:st.lat,lng:st.lon},dv:{lat:l.g[0].lat,lng:l.g[0].lon}});});
+    const back=l=>{const ch=[l];let cur=l;for(let k=0;k<8;k++){const s0=cur.s;if(HN.has(s0))return local(s0,l.e)?ch:null;const pr=(byE.get(s0)||[]).filter(x=>!ch.includes(x));if(!pr.length)return ch;cur=pr[0];ch.unshift(cur);}return ch;};
+    const fwd=l=>{const ch=[l];let cur=l;for(let k=0;k<8;k++){const e0=cur.e;if(HN.has(e0))return local(e0,l.s)?ch:null;const nx=(byS.get(e0)||[]).filter(x=>!ch.includes(x));if(!nx.length)return ch;cur=nx[0];ch.push(cur);}return ch;};
+    LK.forEach(l=>{if(!HN.has(l.e))return;const ch=back(l);if(!ch)return;const st=ch[0].g[0],en=l.g[l.g.length-2]||l.g[l.g.length-1],h=HN.get(l.e);
+      IN.push({hw:h.nm,rf:h.rf,to:dest(ch),gate:{lat:st.lat,lng:st.lon},snap:{lat:en.lat,lng:en.lon}});});
+    LK.forEach(l=>{if(!HN.has(l.s))return;const ch=fwd(l);if(!ch)return;const lc=ch[ch.length-1],en=lc.g[lc.g.length-1],st=l.g[1]||l.g[0],h=HN.get(l.s);
+      OUT.push({hw:h.nm,rf:h.rf,to:dest(ch),gate:{lat:en.lat,lng:en.lon},snap:{lat:st.lat,lng:st.lon}});});
     if(!IN.length&&!OUT.length){busy(0);toast('附近 5 公里找不到 highway 的上下口，改用最近的大路入口',4000);const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}return;}
     /* 先用直线距离挑最近的，再问真的开车时间 */
     const near=(L,f)=>L.map(x=>({...x,sd:hav(o.lat,o.lng,f(x).lat,f(x).lng)})).sort((a,b)=>a.sd-b.sd).slice(0,24);
@@ -1309,7 +1314,8 @@ async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}b
     if(O.length){try{const m=await osrmMx(O.map(x=>x.snap),[o]);O.forEach((x,i)=>{x.t=m.t[i]&&m.t[i][0];x.d=m.d[i]&&m.d[i][0];});}catch(e){}}
     const best=L=>{const G=new Map();L.forEach(x=>{if(x.t==null)x.t=x.sd/8;const k=x.hw+'|'+(x.to||'');const g=G.get(k);if(!g||x.t<g.t)G.set(k,x);});return [...G.values()].sort((a,b)=>a.t-b.t).slice(0,6);};
     HX={lat:o.lat,lng:o.lng,name:o.name,in:best(I),out:best(O)};PLAN.hx=HX;savePlan();busy(0);hxSheet();req();}
-  catch(e){busy(0);toast('找 highway 失败：'+(e.message||e)+'，请再按一次',4500);}}
+  catch(e){busy(0);sheet('🛣 进出 highway',`<p class="hint" style="margin-top:0;color:#b91c1c;font-weight:800">这次找不到：${esc(e.message||String(e))}</p><p class="hint">通常是免费的地图资料库（OpenStreetMap）一时太忙，等 10 秒再按一次就可以。</p><div class="row"><button class="pri" id="hxAg">🔄 再找一次</button><button id="hxNear">🛣 先看最近的大路入口</button></div>`);
+    $('hxAg').onclick=()=>hwyAccess(o);$('hxNear').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};}}
 function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Math.round(t/60));const km=d=>d?(d/1000).toFixed(1)+' 公里':'';
   const row=(x,i,k)=>`<div class="li" style="align-items:center"><span style="font-size:20px">${k==='in'?'⬆️':'⬇️'}</span><div class="nm"><b>${esc(x.hw)}${x.rf&&x.rf!==x.hw?' <small style="display:inline">('+esc(x.rf)+')</small>':''}</b><small>${x.to?'往 <span style="font-weight:800;color:#0d4a38">'+esc(x.to)+'</span> · ':''}${k==='in'?'从公寓开到上口':'下了大路开回公寓'} 约 <span style="font-weight:800;color:#b45309">${mn(x.t)} 分钟</span>${x.d?' · '+km(x.d):''}</small></div><button class="pri" data-hx="${k}${i}">▶ 看路线</button></div>`;
   sheet('🛣 进出 highway · '+esc(H.name),`<p class="hint" style="margin-top:0">按开车时间排，最方便的在最上面。⬆️ = 从公寓出发上 highway；⬇️ = 从 highway 下来回公寓。每一个方向分开算（有些口只能上不能下）。</p>
