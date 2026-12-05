@@ -1293,7 +1293,7 @@ async function osrmMx(S,D){const P=[...S,...D];const co=P.map(p=>p.lng.toFixed(6
   const si=S.map((_,i)=>i).join(';'),di=D.map((_,i)=>i+S.length).join(';');const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),25000);
   const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${co}?sources=${si}&destinations=${di}&annotations=duration,distance`,{signal:ac.signal});clearTimeout(tm);const j=await r.json();
   if(!j.durations)throw new Error('导航服务没回应');return {t:j.durations,d:j.distances||[]};}
-let HXR=3500;async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}closeSheetQuiet();busy(1,'正在找附近 highway 的上下口…（大约 5–20 秒）');
+let HXR=3500;async function hwyAccessOP(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}closeSheetQuiet();busy(1,'正在找附近 highway 的上下口…（大约 5–20 秒）');
   try{const ll=`${o.lat.toFixed(5)},${o.lng.toFixed(5)}`;
     /* 轻的问法：只拿匝道（有坐标）+ 接到匝道的 highway（只拿名字和点号，不拿整条线），在 KL 也很快 */
     const q=`[out:json][timeout:25];way["highway"~"^(motorway_link|trunk_link)$"](around:${HXR},${ll})->.l;.l out body geom;node(w.l)->.n;way(bn.n)["highway"~"^(motorway|trunk)$"]->.h;.h out body;`;
@@ -1328,8 +1328,40 @@ let HXR=3500;async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推�
     HX={lat:o.lat,lng:o.lng,name:o.name,in:best(I),out:best(O),dg:DG};PLAN.hx=HX;savePlan();busy(0);hxSheet();req();}
   catch(e){busy(0);sheet('🛣 进出 highway',`<p class="hint" style="margin-top:0;color:#b91c1c;font-weight:800">这次没拿到地图资料，不是你那边的问题。</p><p class="hint">免费的地图资料库（OpenStreetMap，有 4 个服务器）一时太忙。等 10–20 秒再按「再找一次」。</p><p class="hint" style="font-size:11px;color:#888">${esc(e.message||String(e))}</p><div class="row"><button class="pri" id="hxAg">🔄 再找一次</button><button id="hxNear">🛣 先看最近的大路入口</button></div>`);
     $('hxAg').onclick=()=>hwyAccess(o);$('hxNear').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};}}
+
+/* 主要方法：问导航（OSRM，跟路线模拟同一个，比较稳）——从公寓开去 8 个方向 30 公里外，看它在哪里上 highway；
+   再从 8 个方向开回公寓，看它在哪里下 highway。分不出来才用地图资料库的方法。 */
+async function osrmSteps(a,b){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);
+  try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng.toFixed(6)},${a.lat.toFixed(6)};${b.lng.toFixed(6)},${b.lat.toFixed(6)}?steps=true&overview=false&geometries=geojson`,{signal:ac.signal});
+    const tx=await r.text();let j;try{j=JSON.parse(tx);}catch(e){throw new Error('导航回了网页');}const rt=j.routes&&j.routes[0];if(!rt)throw new Error(j.message||'找不到路');return rt.legs[0].steps||[];}finally{clearTimeout(tm);}}
+const DIRS=[['北',0],['东北',45],['东',90],['东南',135],['南',180],['西南',225],['西',270],['西北',315]];
+function hwName(st){return (st&&(st.ref&&st.name?st.name+'|'+st.ref:st.name||st.ref))||'';}
+async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}closeSheetQuiet();
+  const far=DIRS.map(([n,b])=>{const R=30000,br=b*Math.PI/180;return {n,lat:o.lat+R*Math.cos(br)/111320,lng:o.lng+R*Math.sin(br)/(111320*Math.cos(o.lat*Math.PI/180))};});
+  const IN=new Map(),OUT=new Map();let ok=0,fail=0,last='';
+  const key=(q)=>q[1].toFixed(3)+','+q[0].toFixed(3);
+  const nm=(L,i)=>{for(let k=i;k<Math.min(L.length,i+4);k++){const h=hwName(L[k]);if(h&&!/^(\||)$/.test(h))return h;}return '';};
+  for(let i=0;i<far.length;i++){const f=far[i];busy(1,`正在问导航：往${f.n}边怎样上 / 下 highway…（${i+1}/8）`);
+    /* 出门 */
+    try{const S=await osrmSteps(o,f);ok++;let t=0,d=0;for(let k=0;k<S.length;k++){const st=S[k];if(t>1500)break;
+        if(st.maneuver&&st.maneuver.type==='on ramp'){const g=(st.geometry&&st.geometry.coordinates)||[st.maneuver.location];const end=g[g.length-1],beg=st.maneuver.location;
+          const h=nm(S,k+1)||st.ref||st.name||'大路';const kk=key(beg);const x=IN.get(kk)||{hw:h.split('|')[0],rf:h.split('|')[1]||'',to:'',dirs:[],gate:{lat:beg[1],lng:beg[0]},snap:{lat:end[1],lng:end[0]},t,d};
+          if(st.destinations&&!x.to)x.to=st.destinations.split(/[;,]/).slice(0,2).map(z=>z.trim()).join(' / ');x.dirs.includes(f.n)||x.dirs.push(f.n);IN.set(kk,x);break;}
+        t+=st.duration||0;d+=st.distance||0;}}catch(e){fail++;last=e.message||String(e);}
+    await new Promise(r=>setTimeout(r,250));
+    /* 回家 */
+    try{const S=await osrmSteps(f,o);ok++;let t=0,d=0;for(let k=S.length-1;k>=0;k--){const st=S[k];t+=st.duration||0;d+=st.distance||0;if(t>1500)break;
+        if(st.maneuver&&st.maneuver.type==='off ramp'){const g=(st.geometry&&st.geometry.coordinates)||[st.maneuver.location];const beg=st.maneuver.location,mid=g[Math.min(g.length-1,1)];
+          let h='';for(let q=k-1;q>=Math.max(0,k-3)&&!h;q--)h=hwName(S[q]);h=h||'大路';const kk=key(beg);const x=OUT.get(kk)||{hw:h.split('|')[0],rf:h.split('|')[1]||'',to:'',dirs:[],gate:{lat:beg[1],lng:beg[0]},snap:{lat:mid[1],lng:mid[0]},t,d};
+          if(st.destinations&&!x.to)x.to=st.destinations.split(/[;,]/).slice(0,2).map(z=>z.trim()).join(' / ');x.dirs.includes(f.n)||x.dirs.push(f.n);OUT.set(kk,x);break;}}}catch(e){fail++;last=e.message||String(e);}
+    await new Promise(r=>setTimeout(r,250));}
+  busy(0);
+  const I=[...IN.values()].sort((a,b)=>a.t-b.t).slice(0,6),O=[...OUT.values()].sort((a,b)=>a.t-b.t).slice(0,6);
+  if(!I.length&&!O.length){if(!ok){sheet('🛣 进出 highway',`<p class="hint" style="margin-top:0;color:#b91c1c;font-weight:800">导航服务这次没回应。</p><p class="hint">等 10–20 秒再按一次。</p><div class="row"><button class="pri" id="hxAg">🔄 再找一次</button></div><p class="hint" style="font-size:11px;color:#888">${esc(last)}</p>`);$('hxAg').onclick=()=>hwyAccess(o);return;}
+    return hwyAccessOP(o);}
+  HX={lat:o.lat,lng:o.lng,name:o.name,in:I,out:O,dg:`版本 12-05c · 导航问了 ${ok} 次${fail?'，'+fail+' 次没回应':''} · 上口 ${I.length} · 下口 ${O.length}`};PLAN.hx=HX;savePlan();hxSheet();req();}
 function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Math.round(t/60));const km=d=>d?(d/1000).toFixed(1)+' 公里':'';
-  const row=(x,i,k)=>`<div class="li" style="align-items:center"><span style="font-size:20px">${k==='in'?'⬆️':'⬇️'}</span><div class="nm"><b>${esc(x.hw)}${x.rf&&x.rf!==x.hw?' <small style="display:inline">('+esc(x.rf)+')</small>':''}</b><small>${x.to?'往 <span style="font-weight:800;color:#0d4a38">'+esc(x.to)+'</span> · ':''}${k==='in'?'从公寓开到上口':'下了大路开回公寓'} 约 <span style="font-weight:800;color:#b45309">${mn(x.t)} 分钟</span>${x.d?' · '+km(x.d):''}</small></div><button class="pri" data-hx="${k}${i}">▶ 看路线</button></div>`;
+  const row=(x,i,k)=>`<div class="li" style="align-items:center"><span style="font-size:20px">${k==='in'?'⬆️':'⬇️'}</span><div class="nm"><b>${esc(x.hw)}${x.rf&&x.rf!==x.hw?' <small style="display:inline">('+esc(x.rf)+')</small>':''}</b><small>${x.to?'往 <span style="font-weight:800;color:#0d4a38">'+esc(x.to)+'</span> · ':''}${x.dirs&&x.dirs.length?(k==='in'?'去 '+x.dirs.join('、')+' 边用这个口':'从 '+x.dirs.join('、')+' 边回来用这个口')+' · ':''}${k==='in'?'从公寓开到上口':'下了大路开回公寓'} 约 <span style="font-weight:800;color:#b45309">${mn(x.t)} 分钟</span>${x.d?' · '+km(x.d):''}</small></div><button class="pri" data-hx="${k}${i}">▶ 看路线</button></div>`;
   sheet('🛣 进出 highway · '+esc(H.name),`<p class="hint" style="margin-top:0">按开车时间排，最方便的在最上面。⬆️ = 从公寓出发上 highway；⬇️ = 从 highway 下来回公寓。每一个方向分开算（有些口只能上不能下）。</p>
    <h4 style="margin:10px 0 4px">⬆️ 上 highway（出门）</h4>${H.in.map((x,i)=>row(x,i,'in')).join('')||'<p class="hint">附近找不到上口</p>'}
    <h4 style="margin:12px 0 4px">⬇️ 下 highway（回家）</h4>${H.out.map((x,i)=>row(x,i,'out')).join('')||'<p class="hint">附近找不到下口</p>'}
