@@ -920,13 +920,18 @@ async function webAll(){if(needKey(1))return;const L=condos().filter(c=>{const d
   sheet('🌐 全线网上查价钱',`<p class="hint" style="margin-top:0">要查 <b>${L.length}</b> 个楼盘（已经有真实价钱的会跳过）。${tvKey()?'用 Tavily 查，每个大约 3–5 秒。':'用 Gemini 查，免费版每分钟只能查几次，每个大约 10 秒。'}可以先关掉这个画面做别的。</p>
    <div id="waP" class="hint"></div><div id="waL"></div><div class="row"><button id="waStop">⏹ 停</button><button class="pri" id="waOk" style="display:none">✅ 把打勾的全部填进去</button></div>`);
   $('waStop').onclick=()=>{WEBSTOP=true;};
-  const show=()=>{const el=$('waL');if(!el)return;el.innerHTML=R.map((x,i)=>`<label class="li" style="align-items:flex-start"><input type="checkbox" data-wa="${i}" ${x.r&&x.r.ok&&(x.r.ask||x.r.tx||x.r.rmin)?'checked':'disabled'} style="width:22px;height:22px;margin-top:2px"><div class="nm"><b>${esc(x.c.name)}</b><small>${x.err?'❌ '+esc(x.err):!x.r.ok?'❌ 找不到':`叫价 ${x.r.ask?'RM'+Math.round(x.r.ask):'—'} · 成交 ${x.r.tx?'RM'+Math.round(x.r.tx):'—'} · 租 ${x.r.rmin?'RM'+Math.round(x.r.rmin)+(x.r.rmax?'–'+Math.round(x.r.rmax):''):'—'} · ${x.r.src.length} 个来源`}</small></div></label>`).join('');
-    if($('waOk'))$('waOk').style.display=R.some(x=>x.r&&x.r.ok)?'':'none';};
+  /* 一出现就可以按（查到一半也可以先填），填过的不会重复填 */
+  $('waOk').onclick=()=>{let n=0,bad=0;document.querySelectorAll('[data-wa]').forEach(b=>{if(!b.checked||b.disabled)return;const x=R[+b.dataset.wa];if(!x||!x.r||x.done)return;try{webApply(x.c,x.r);x.done=1;n++;}catch(e){bad++;}});
+    try{refresh();}catch(e){}if(!n){toast(bad?'填不进去，请再试一次':'没有新的打勾楼盘要填');return;}
+    toast(`✅ 已填进去 ${n} 个`+(WEBSTOP||R.length>=L.length?'':'，其他的还在查'));show();if(WEBSTOP||R.length>=L.length){try{openOverview();}catch(e){}}};
+  const show=()=>{const el=$('waL');if(!el)return;el.innerHTML=R.map((x,i)=>`<label class="li" style="align-items:flex-start"><input type="checkbox" data-wa="${i}" ${x.done?'disabled checked':x.r&&x.r.ok&&(x.r.ask||x.r.tx||x.r.rmin)?(x.un?'':'checked'):'disabled'} style="width:22px;height:22px;margin-top:2px"><div class="nm"><b>${esc(x.c.name)}</b><small>${x.done?'✅ 已填进去 · ':''}${x.err?'❌ '+esc(x.err):!x.r.ok?'❌ 找不到':`叫价 ${x.r.ask?'RM'+Math.round(x.r.ask):'—'} · 成交 ${x.r.tx?'RM'+Math.round(x.r.tx):'—'} · 租 ${x.r.rmin?'RM'+Math.round(x.r.rmin)+(x.r.rmax?'–'+Math.round(x.r.rmax):''):'—'} · ${x.r.src.length} 个来源`}</small></div></label>`).join('');
+    el.querySelectorAll('[data-wa]').forEach(b=>b.onchange=()=>{const x=R[+b.dataset.wa];if(x)x.un=!b.checked;});
+    if($('waOk'))$('waOk').style.display=R.some(x=>x.r&&x.r.ok&&!x.done)?'':'none';};
   for(let i=0;i<L.length&&!WEBSTOP;i++){const c=L[i];if($('waP'))$('waP').textContent=`正在查 ${i+1} / ${L.length}：${c.name}…`;
     try{R.push({c,r:await webAsk(c)});}catch(e){R.push({c,err:e.message||String(e)});if(/额度/.test(e.message||'')){await new Promise(r=>setTimeout(r,30000));}if(/key/.test(e.message||''))break;}
     show();if(i<L.length-1)await new Promise(r=>setTimeout(r,tvKey()?1200:6500));}
   if($('waP'))$('waP').textContent=`查完 ${R.length} 个。打勾的是找到资料的，可以按来源核对后再填进去。`;show();
-  if($('waOk'))$('waOk').onclick=()=>{let n=0;document.querySelectorAll('[data-wa]').forEach(b=>{if(b.checked){const x=R[+b.dataset.wa];if(x&&x.r){webApply(x.c,x.r);n++;}}});refresh();toast(`已填进去 ${n} 个`);openOverview();};}
+}
 
 
 /* ===== 💾 储存项目：取名字，退出也不会不见（本机 + 备份文件） ===== */
