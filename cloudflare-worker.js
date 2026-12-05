@@ -1,6 +1,6 @@
 // 沿线公寓比价 · 中转站（Cloudflare Worker）v2
 // 1) 价钱搜索：转给 Tavily（key 由 app 带过来，这里不存任何 key）
-// 2) 客户 link 追踪：记录客户打开几次、看了什么（要绑一个 KV，名字叫 TRACK）
+// 2) 客户 link 追踪：记录客户打开几次、看了什么；也帮你存客户 link 的资料，link 就会很短（要绑一个 KV，名字叫 TRACK）
 // 只准 3d.svjproperties.win / 3dporp.netlify.app 用。
 export default {
   async fetch(req, env) {
@@ -19,7 +19,7 @@ export default {
     const path = new URL(req.url).pathname;
 
     /* ---------- 追踪 ---------- */
-    if (path === '/new' || path === '/t' || path === '/s') {
+    if (path === '/new' || path === '/t' || path === '/s' || path === '/g') {
       if (!env.TRACK) return J({ error: '还没绑 KV（TRACK）' }, 501);
       let b = {};
       try { b = JSON.parse(await req.text()); } catch (e) { return J({ error: 'bad' }, 400); }
@@ -29,7 +29,14 @@ export default {
         const old = await env.TRACK.get('m:' + b.id, 'json');
         if (old && old.sk !== b.sk) return J({ error: 'exists' }, 409);
         await env.TRACK.put('m:' + b.id, JSON.stringify({ sk: b.sk, t: String(b.t || '').slice(0, 80), c: String(b.c || '').slice(0, 60), at: Date.now(), n: 0, last: 0, ev: [] }));
-        return J({ ok: true });
+        let d = false;
+        if (typeof b.d === 'string' && b.d.length < 2000000) { await env.TRACK.put('d:' + b.id, b.d); d = true; }
+        return J({ ok: true, d });
+      }
+      if (path === '/g') {
+        if (!okId(b.id)) return J({ error: 'bad id' }, 400);
+        const d = await env.TRACK.get('d:' + b.id);
+        return d ? J({ d }) : J({ error: 'not found' }, 404);
       }
       if (path === '/t') {
         if (!okId(b.id)) return J({ error: 'bad id' }, 400);
