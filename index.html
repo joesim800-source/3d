@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-05d';
+const P3V='2026-12-05e';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 2026-11-29';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-05E';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -794,9 +794,44 @@ function buildGround(){
   quad(n,P(10,0),P(-7,-6),P(-3,0),P(10,0),up,[0.88,0.14,0.14,1]);quad(n,P(10,0),P(-3,0),P(-7,6),P(10,0),up,[0.88,0.14,0.14,1]);
   SC.north=mesh(n);SC.northPos=[cx-f[0]*16,1,cz-f[2]*16];
   if(SC.groundTex){gl.deleteTexture(SC.groundTex);SC.groundTex=null;}
-  if(IMG){const im=new Image();im.onload=()=>{SC.groundTex=texFrom(im);redraw();};im.src=IMG;}
+  freeMesh(SC.hd);SC.hd=null;
+  if(IMG){const im=new Image();im.onload=()=>{SC.groundTex=texSharp(im);SC.groundPx=im.naturalWidth||im.width;try{hdGround();}catch(e){}redraw();};im.src=IMG;}
   shadowDirty=true;redraw();
 }
+/* ===== 卫星图清楚一点：贴图做多层（mipmap）+ 斜看也清楚（anisotropic）；楼盘附近再铺一块最高清的 ===== */
+const ANI=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+function texSharp(im){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;const P2=v=>Math.min(4096,Math.pow(2,Math.ceil(Math.log2(Math.max(2,v)))));
+  let src=im;if(W!==P2(W)||H!==P2(H)){const c=document.createElement('canvas');c.width=P2(W);c.height=P2(H);const g2=c.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(im,0,0,c.width,c.height);src=c;}
+  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+  try{gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}catch(e){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);}
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(ANI)gl.texParameterf(gl.TEXTURE_2D,ANI.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ANI.MAX_TEXTURE_MAX_ANISOTROPY_EXT)||1));return tx;}
+let HDBUSY=false;
+function hdKey(){return KEYIMG+'-hd';}
+function hdMpp(){return 156543.03392*Math.cos((S.lat||3)*Math.PI/180)/Math.pow(2,19);}
+/* 只有在线卫星图（esri）、而且整张图比 0.45 米/像素还粗的时候，才需要加高清块 */
+function hdNeed(){if(!IMG||S.imgSrc!=='esri'||!S.lat||!S.lon||!S.baseW)return false;const px=SC.groundPx||S.hdSrcPx||2048;return S.baseW/px>0.45;}
+async function hdGround(){freeMesh(SC.hd);SC.hd=null;if(SC.hdTex){gl.deleteTexture(SC.hdTex);SC.hdTex=null;}
+  if(!hdNeed()||S.hdOff)return;try{if(window.KV&&KV.ready)await KV.ready;}catch(e){}
+  let data=null;try{data=localStorage.getItem(hdKey());}catch(e){}
+  const W=S.hdW||0;if(data&&W){hdMesh(data,W);return;}
+  if(IN_CLAUDE||HDBUSY||!navigator.onLine)return;HDBUSY=true;
+  try{const r=await hdDownload();if(r){S.hdW=r.w;try{localStorage.setItem(hdKey(),r.data);}catch(e){}save();hdMesh(r.data,r.w);toast('✅ 楼盘附近换成高清卫星图了（'+Math.round(r.w)+' 米范围）');}}finally{HDBUSY=false;}}
+async function hdDownload(){const lat=S.lat,lon=S.lon,z=19,n=Math.pow(2,z),mpp=hdMpp(),N=2048;
+  const gx=(lon+180)/360*256*n,sl=Math.sin(lat*Math.PI/180),gy=(0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*256*n,x0=gx-N/2,y0=gy-N/2;
+  const c=document.createElement('canvas');c.width=N;c.height=N;const g2=c.getContext('2d');const jobs=[];
+  for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+N)/256);ty++)for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+N)/256);tx++)jobs.push([tx,ty]);
+  let ok=0,done=0;toast('正在下载楼盘附近的高清卫星图… 0/'+jobs.length);
+  const Q=jobs.slice();await Promise.all(Array.from({length:6},async()=>{while(Q.length){const [tx,ty]=Q.shift();const im=await loadTile(z,tx,ty);done++;if(im){ok++;g2.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0));}if(done%8===0)toast('正在下载楼盘附近的高清卫星图… '+done+'/'+jobs.length);}}));
+  if(ok<jobs.length*0.7)return null;
+  /* 边缘慢慢淡出，跟外面那张接得自然 */
+  g2.globalCompositeOperation='destination-in';const F=N*0.1;
+  const gH=g2.createLinearGradient(0,0,N,0);gH.addColorStop(0,'rgba(0,0,0,0)');gH.addColorStop(F/N,'#000');gH.addColorStop(1-F/N,'#000');gH.addColorStop(1,'rgba(0,0,0,0)');g2.fillStyle=gH;g2.fillRect(0,0,N,N);
+  const gV=g2.createLinearGradient(0,0,0,N);gV.addColorStop(0,'rgba(0,0,0,0)');gV.addColorStop(F/N,'#000');gV.addColorStop(1-F/N,'#000');gV.addColorStop(1,'rgba(0,0,0,0)');g2.fillStyle=gV;g2.fillRect(0,0,N,N);
+  let data;try{data=c.toDataURL('image/png');if(data.length>9e6)data=c.toDataURL('image/webp',0.9);}catch(e){return null;}
+  if(!/^data:image\/(png|webp)/.test(data))return null;return {data,w:N*mpp};}
+function hdMesh(data,W){const a=[],h=W/2,up=[0,1,0];quad(a,[-h,0.035,-h],[-h,0.035,h],[h,0.035,h],[h,0.035,-h],up,[1,1,1,1],[[0,0],[0,1],[1,1],[1,0]]);SC.hd=mesh(a);
+  const im=new Image();im.onload=()=>{SC.hdTex=texSharp(im);redraw();};im.src=data;}
 const groupsScale=new Map();let selId=null,hl=null;
 function bById(id){return S.buildings.find(b=>b.id===id);}
 function modeKey(){return S.mode==='west'?'sun':S.mode;}
@@ -1072,7 +1107,7 @@ function render(){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,smTex);gl.uniform1i(PM.u.uShadow,0);gl.uniform1i(PM.u.uTex,1);
   gl.depthMask(false);drawM(SC.outer);gl.depthMask(true);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  drawM(SC.ground,{tex:SC.groundTex,alpha:IMG?S.imgOpacity:1});
+  drawM(SC.ground,{tex:SC.groundTex,alpha:IMG?S.imgOpacity:1});if(SC.hd&&SC.hdTex){gl.depthMask(false);drawM(SC.hd,{tex:SC.hdTex,alpha:IMG?S.imgOpacity:1});gl.depthMask(true);}
   gl.depthMask(false);drawM(SC.roads);drawM(SC.overlay,{tex:SC.overlayTex,unlit:true});if(SC.notes&&LAYER==='route')drawM(SC.notes,{tex:SC.notesTex,unlit:true});try{nfDraw();}catch(_){}gl.depthMask(true);
   drawM(SC.north,{unlit:true});gl.disable(gl.BLEND);
   for(const b of S.buildings)drawM(SC.bm.get(b.id),{sy:groupsScale.get(b.id)??1,clip:flvClip(b)});
@@ -1385,7 +1420,7 @@ panel.addEventListener('click',e=>{
   if(tg.dataset.rdel){pushUndo(true);S.roads=S.roads.filter(r=>r.id!==Number(tg.dataset.rdel));buildRoads();save();invalidate();renderPanel();return;}
   if(tg.id==='sImg'){fileI.click();return;}
   if(tg.id==='sScale'){startTool('scale');return;}
-  if(tg.id==='sImgDel'){IMG=null;S.calibrated=false;try{localStorage.removeItem(KEYIMG);}catch(e){}buildGround();buildOverlay();renderPanel();save();return;}
+  if(tg.id==='sImgDel'){IMG=null;S.calibrated=false;try{localStorage.removeItem(KEYIMG);localStorage.removeItem(hdKey());}catch(e){}S.hdW=0;buildGround();buildOverlay();renderPanel();save();return;}
   if(tg.id==='sDemo'){pushUndo(true);demo();selId=null;rebuildAll();afterChange();return;}
   if(tg.id==='sClear'){if(tg.dataset.ok){pushUndo(true);S.buildings=[];S.roads=[];S.isDemo=false;selId=null;rebuildAll();afterChange();toast(t('t_cleared'));}else{tg.dataset.ok=1;tg.textContent=t('s_clear2');}return;}
   if(tg.id==='sExp'){copyText(JSON.stringify(S),t('t_copied_plan'));return;}
@@ -2333,7 +2368,7 @@ async function loadSatellite(){const q=$('stQ').value.trim();satRange=Math.max(2
   if(!okN){toast(t('st_fail',IN_CLAUDE?t('st_link'):'network'));return;}
   let data;try{const sc=Math.min(1,(satRange>1500?4096:2048)/N);if(sc<1){const c2=document.createElement('canvas');c2.width=Math.round(N*sc);c2.height=Math.round(N*sc);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);data=c2.toDataURL('image/jpeg',0.86);}else data=c.toDataURL('image/jpeg',0.86);}
   catch(e){toast(t('st_fail','CORS'));return;}
-  pushUndo(true);IMG=data;S.imgAspect=1;S.baseW=Math.round(N*mpp*10)/10;S.calibrated=true;S.northSet=true;S.north=0;S.lat=Math.round(lat*1e4)/1e4;S.lon=Math.round(lon*1e4)/1e4;S.city='custom';S.imgSrc='esri';
+  pushUndo(true);IMG=data;S.hdSrcPx=Math.min(N,satRange>1500?4096:2048);S.hdW=0;try{localStorage.removeItem(hdKey());}catch(e){}S.imgAspect=1;S.baseW=Math.round(N*mpp*10)/10;S.calibrated=true;S.northSet=true;S.north=0;S.lat=Math.round(lat*1e4)/1e4;S.lon=Math.round(lon*1e4)/1e4;S.city='custom';S.imgSrc='esri';
   try{localStorage.setItem(KEYIMG,IMG);}catch(e){toast(t('t_img_big'));}
   if(S.isDemo){S.buildings=[];S.roads=[];S.isDemo=false;R={sun:{},noise:{},wind:{}};}
   save();buildGround();rebuildAll();buildOverlay();updateSun();topView();renderPanel();toast(t('st_ok',Math.round(S.baseW)));satAttr();}
@@ -4439,7 +4474,7 @@ function showConflict(d){CL.conflict=d;clearTimeout(CL.T);let m=$('syncM');if(!m
   }catch(e){clSet('err',(e&&(e.code||e.message))||'error');}})();
 if(P.splash)showSplash();
 
-window.__app={colorsChanged,toScreen:(x,z)=>{computeCam();return proj([x,0,z]);},S:()=>S,R:()=>R,cam,tap,select,setMode,setLang,startTool,startRoad,finishRoad,openReport,enterView,exitView,startPres,applyScale,bById,undo,toolPts:()=>toolPts,sunAt,showSplash,hideSplash,P:()=>P,CL,curScene,applyPlanAI,polyToParts,cvTrace,runKeyPlanCV,applyKeyPlanCV,startPaint,paintAt,startPlace,PLACE:()=>PLACE,renderAI,importBlocksOnly};
+window.__app={hd:()=>({hdW:S.hdW,px:SC.groundPx,baseW:S.baseW,hd:!!SC.hd,tex:!!SC.hdTex}),colorsChanged,toScreen:(x,z)=>{computeCam();return proj([x,0,z]);},S:()=>S,R:()=>R,cam,tap,select,setMode,setLang,startTool,startRoad,finishRoad,openReport,enterView,exitView,startPres,applyScale,bById,undo,toolPts:()=>toolPts,sunAt,showSplash,hideSplash,P:()=>P,CL,curScene,applyPlanAI,polyToParts,cvTrace,runKeyPlanCV,applyKeyPlanCV,startPaint,paintAt,startPlace,PLACE:()=>PLACE,renderAI,importBlocksOnly};
 applyStatic();resize();buildGround();rebuildAll();updateSun();markChip();setMode(S.mode,true);
 try{notesBuild();notesSync();projName();}catch(e){}
 requestAnimationFrame(loop);
