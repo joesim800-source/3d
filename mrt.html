@@ -168,7 +168,7 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
 <input type="file" id="fileIn" accept=".csv,text/csv,text/plain" style="display:none">
 <script>
 /* ===== 自动更新：每次打开都问一次服务器有没有新版本，有就马上换（不会再用到旧的） ===== */
-const APPV='2026-12-05f';
+const APPV='2026-12-05g';
 (function(){if(!/^https?:/.test(location.protocol))return;const f=location.pathname.split('/').pop()||'mrt.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APPV='([^']+)'/);if(!m||m[1]===APPV)return;
     let k='upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -1415,6 +1415,7 @@ async function openShare(){if(!PLAN||!condos().length){toast('先选路线、找
    <div class="fm"><label>客户名字</label><input id="shC" placeholder="例如 Mr Tan（只有你看到，用来追踪）">
    <label>你的名字</label><input id="shN" value="${esc(A.n||'')}" placeholder="例如 Joe Sim">
    <label>你的 WhatsApp</label><input id="shP" inputmode="tel" value="${esc(A.ph||'')}" placeholder="例如 60123456789"></div>
+   <p class="hint" style="background:#f8fafc;border-radius:10px;padding:8px">这条 link 会包括：🚆 火车路线和站 · 🏢 ${condos().length} 个楼盘的价钱 · 📍 周围地标 ${(PLAN.lm&&PLAN.lm.items||[]).length?'<b style="color:#047857">'+PLAN.lm.items.length+' 个 ✅</b>':'<b style="color:#b45309">还没有（先到「📍 地标」找一次，再生成 link）</b>'} · 🚗 模拟开车 ✅ · 🛣 进出 highway ${PLAN.hx?'<b style="color:#047857">✅</b>':'<span style="color:#888">（没做，可以先到「🚗 路线」做）</span>'}</p>
    <p class="hint">「示意数字」的楼盘不会把价钱发出去，只发真的价钱。客户的手机上会有一个「💬 WhatsApp 问 ${esc(A.n||'你')}」按钮。</p>
    <div class="row"><button class="pri" id="shGo">🔗 生成 link</button></div><div id="shOut"></div>
    <h4 style="margin:14px 0 4px">📊 已经发出去的 link</h4>${rl?'':'<p class="hint" style="color:#b45309"><b>⚠ 还没设置追踪</b>：link 可以照样发、照样用，但你看不到客户开了几次。设置方法：☰ 路线 → 价钱搜索中转站，用新版中转站程序（有追踪）再加一个 KV。</p>'}<div id="shList"><p class="hint">读取中…</p></div>`);
@@ -1460,11 +1461,12 @@ async function custBoot(){busy(1,'正在打开…');let o=null;try{o=await zDec(
   openCondo=wrap(openCondo,k=>{const c=C.find(x=>x.k===k);cPing('condo',c&&c.name);});openTable=wrap(openTable,()=>cPing('table'));
   routeTo=wrap(routeTo,(d,m)=>cPing('route',(m==='walk'?'走路 ':'开车 ')+((d&&d.name)||'')));hxSheet=wrap(hxSheet,()=>cPing('hx'));
   cPing('open');
+  const LMN=(PLAN.lm&&PLAN.lm.items||[]).length;
   sheet('👋 你好'+(CA.n?'，我是 '+esc(CA.n):''),`<p class="hint" style="margin-top:0;font-size:15px">这是 <b>${esc(PLAN.lineName||'')}</b> 沿线 ${C.length} 个公寓的价钱比较。</p>
-   <p class="hint">👉 按地图上的楼盘名字：看<b>叫价、真实成交价、租金</b><br>👉 按下面「🚗 路程」：看开车 / 走路去火车站、大路要多久${PLAN.hx?'，还有在哪里上下 highway':''}</p>
-   <div class="row"><button class="pri" id="cuTb">📋 看价钱表</button><button class="pri" id="cuRt" style="background:#b45309;border-color:#b45309">🚗 路程</button><button id="cuMap">🗺 自己看地图</button></div>
+   <p class="hint">🚆 地图上是 <b>${esc(PLAN.lineName||'')}</b> 火车路线和每个站<br>👉 按楼盘名字：看<b>叫价、真实成交价、租金</b><br>${LMN?'📍 按「周围有什么」：学校、商场、医院等 '+LMN+' 个地标<br>':''}🚗 按「模拟开车」：小车开给你看去火车站、大路要多久${PLAN.hx?'，还有在哪里上下 highway':''}</p>
+   <div class="row"><button class="pri" id="cuTb">📋 看价钱表</button>${LMN?'<button class="pri" id="cuLm" style="background:#7c3aed;border-color:#7c3aed">📍 周围有什么</button>':''}<button class="pri" id="cuRt" style="background:#b45309;border-color:#b45309">🚗 模拟开车</button><button id="cuMap">🗺 自己看地图</button></div>
    <p class="hint" style="font-size:11px;color:#888">价钱来自 iProperty / PropertyGuru / Brickz 等网上资料${Object.values(DATA).some(d=>d.web)?'，每个楼盘里面有写来源':''}，只供参考，以最新成交为准。</p>`);
-  $('cuTb').onclick=()=>openTable();$('cuRt').onclick=()=>{closeSheet();setView('route');};$('cuMap').onclick=closeSheet;}
+  $('cuTb').onclick=()=>openTable();if($('cuLm'))$('cuLm').onclick=()=>{closeSheet();cPing('lm');setView('lm');};$('cuRt').onclick=()=>{closeSheet();setView('route');};$('cuMap').onclick=closeSheet;}
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
 </body>
