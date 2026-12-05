@@ -161,6 +161,14 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
 <div id="busy">⏳ <span id="busyT">读取中…</span></div>
 <input type="file" id="fileIn" accept=".csv,text/csv,text/plain" style="display:none">
 <script>
+/* ===== 自动更新：每次打开都问一次服务器有没有新版本，有就马上换（不会再用到旧的） ===== */
+const APPV='2026-12-05d';
+(function(){if(!/^https?:/.test(location.protocol))return;const f=location.pathname.split('/').pop()||'mrt.html';
+  fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APPV='([^']+)'/);if(!m||m[1]===APPV)return;
+    let k='upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
+    location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
+</script>
+<script>
 'use strict';
 /* ========== 小工具 ========== */
 const $=id=>document.getElementById(id);
@@ -794,7 +802,7 @@ $('rbR').onclick=()=>{if(RT.on)playRoute(RT.rec);};$('rbX').onclick=()=>{stopRou
 /* ========== 刷新 ========== */
 function refresh(keepSheet){calcTiers();strip();document.querySelectorAll('#pm button').forEach(b=>b.classList.toggle('on',b.dataset.pm===UI.pm));
   $('ttl').textContent=PLAN?`${PLAN.lineName}${PLAN.stations.length?'：'+sel()[0].name+' → '+sel()[sel().length-1].name:''}`:'沿线公寓比价';
-  $('kick').textContent=(UI.proj&&pjGet(UI.proj)?'📁 '+pjGet(UI.proj).name+' · ':'')+`${UI.radius} M`;mapUI();req();}
+  $('kick').textContent=(UI.proj&&pjGet(UI.proj)?'📁 '+pjGet(UI.proj).name+' · ':'')+`${UI.radius} M · 版本 ${APPV.slice(5)}`;mapUI();req();}
 addEventListener('resize',resize);resize();
 if(PLAN&&PLAN.stations&&PLAN.stations.length){refresh();const S=sel();const ft=condos().find(c=>(DATA[c.k]||{}).feat);
   if(ft){V.lat=ft.lat;V.lng=ft.lng;V.z=15;req();}else{V.lat=S[0].lat;V.lng=S[0].lng;V.z=12;setTimeout(()=>fitPts(S.map(s=>[s.lat,s.lng])),50);}}
@@ -1359,7 +1367,7 @@ async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}c
   const I=[...IN.values()].sort((a,b)=>a.t-b.t).slice(0,6),O=[...OUT.values()].sort((a,b)=>a.t-b.t).slice(0,6);
   if(!I.length&&!O.length){if(!ok){sheet('🛣 进出 highway',`<p class="hint" style="margin-top:0;color:#b91c1c;font-weight:800">导航服务这次没回应。</p><p class="hint">等 10–20 秒再按一次。</p><div class="row"><button class="pri" id="hxAg">🔄 再找一次</button></div><p class="hint" style="font-size:11px;color:#888">${esc(last)}</p>`);$('hxAg').onclick=()=>hwyAccess(o);return;}
     return hwyAccessOP(o);}
-  HX={lat:o.lat,lng:o.lng,name:o.name,in:I,out:O,dg:`版本 12-05c · 导航问了 ${ok} 次${fail?'，'+fail+' 次没回应':''} · 上口 ${I.length} · 下口 ${O.length}`};PLAN.hx=HX;savePlan();hxSheet();req();}
+  HX={lat:o.lat,lng:o.lng,name:o.name,in:I,out:O,dg:`版本 ${APPV} · 导航问了 ${ok} 次${fail?'，'+fail+' 次没回应':''} · 上口 ${I.length} · 下口 ${O.length}`};PLAN.hx=HX;savePlan();hxSheet();req();}
 function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Math.round(t/60));const km=d=>d?(d/1000).toFixed(1)+' 公里':'';
   const row=(x,i,k)=>`<div class="li" style="align-items:center"><span style="font-size:20px">${k==='in'?'⬆️':'⬇️'}</span><div class="nm"><b>${esc(x.hw)}${x.rf&&x.rf!==x.hw?' <small style="display:inline">('+esc(x.rf)+')</small>':''}</b><small>${x.to?'往 <span style="font-weight:800;color:#0d4a38">'+esc(x.to)+'</span> · ':''}${x.dirs&&x.dirs.length?(k==='in'?'去 '+x.dirs.join('、')+' 边用这个口':'从 '+x.dirs.join('、')+' 边回来用这个口')+' · ':''}${k==='in'?'从公寓开到上口':'下了大路开回公寓'} 约 <span style="font-weight:800;color:#b45309">${mn(x.t)} 分钟</span>${x.d?' · '+km(x.d):''}</small></div><button class="pri" data-hx="${k}${i}">▶ 看路线</button></div>`;
   sheet('🛣 进出 highway · '+esc(H.name),`<p class="hint" style="margin-top:0">按开车时间排，最方便的在最上面。⬆️ = 从公寓出发上 highway；⬇️ = 从 highway 下来回公寓。每一个方向分开算（有些口只能上不能下）。</p>

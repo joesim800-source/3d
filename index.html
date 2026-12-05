@@ -336,6 +336,13 @@ body.recording #pRec{display:none}
 <div id="err">WebGL is not available. Please open this page in Safari. / 请用 Safari 打开。</div>
 
 <script>
+/* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
+const P3V='2026-12-05d';
+(function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
+  fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
+    let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
+</script>
+<script>
 /* 大的资料（底图、平面图、画图稿）存到 IndexedDB；项目本身同时多存一份到 IndexedDB，
    localStorage 来不及写好（App 被关掉、空间满）时，开的时候用较新的那份 */
 (function(){try{const LS=window.localStorage;if(!LS||!window.indexedDB)return;
@@ -1350,7 +1357,7 @@ function closePanel(){if(panelMode==='trace'||panelMode==='scale'){tool=null;too
 panel.addEventListener('click',e=>{
   const tg=e.target.closest('button,.fl');if(!tg||tg.disabled)return;
   if(tg.id==='pMin'||tg.id==='pPeek'){panelHidden=true;renderPanel();return;}
-  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xU3'){closePanel();window.u3Open&&u3Open();return;}if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u;return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
+  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xU3'){closePanel();window.u3Open&&u3Open();return;}if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u+(u.includes('?')?'&':'?')+'t='+Date.now();return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
     if(id==='bSet'){panelMode='s';renderPanel();return;}if(id==='bGuide'){panelMode='guide';renderPanel();return;}
     if(['bTop','b3d','bHelp','bAI','bPres'].includes(id)){panelMode=null;renderPanel();}$(id).click();return;}
   if(tg.dataset.mode){setMode(tg.dataset.mode);panelMode=null;renderPanel();return;}
