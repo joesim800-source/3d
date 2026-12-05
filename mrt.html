@@ -60,6 +60,12 @@ body.show #attr{bottom:calc(env(safe-area-inset-bottom) + 6px);opacity:.7}
 #showT{display:none;position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:9;background:#0f2e25d9;color:#fff;border-radius:12px;padding:7px 12px;font:700 14px var(--sans);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px #0003;pointer-events:none}
 #bEdit{display:none;position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:9;width:46px;height:46px;border-radius:50%;background:#fffffff0;border:0;box-shadow:0 2px 12px #0004;font-size:20px}
 body.show #showT,body.show #bEdit{display:block}
+body.cust #bBack2,body.cust #bSet,body.cust #bSave,body.cust #bShare,body.cust #bModel,body.cust #bShow,body.cust #bBack,body.cust #bEdit,body.cust #cFt,body.cust #cRm,body.cust #cEd,body.cust .row:has(>#cWeb),body.cust #cWebR,
+body.cust #ovAdd,body.cust #ovFind,body.cust #ovWeb,body.cust #tbClean,body.cust #tbFind,body.cust #tbImp,body.cust #tbUndo,body.cust #tbWeb,body.cust #tbWeb2,body.cust #tbCsv,body.cust #dClr,body.cust #dDemo,body.cust #dImp,body.cust #dExp,
+body.cust #lmGo,body.cust #lmSt,body.cust #lrAgain,body.cust #rH0,body.cust #hxRe,body.cust #hxOff,body.cust #hxAg,body.cust #hxNear,body.cust #addC,body.cust #sGo,body.cust #lpD,body.cust #lpW,body.cust.nohx #rHx{display:none!important}
+#cWA{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:40;background:#16a34a;color:#fff;border:0;border-radius:24px;padding:11px 16px;font:800 15px var(--sans);box-shadow:0 6px 18px #0004}
+body.cust #cWA.on{display:block}
+#bShare{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff}
 .cph img{width:100%;max-height:240px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px;box-shadow:0 2px 10px #0002}
 .lay{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.lay span{background:#f4efe6;border:1px solid #e6dcc8;border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.35}.lay b{color:#0D4A38}
 .lr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#faf6ee;border:1px solid #eadfca;border-radius:12px;padding:8px;margin:6px 0;position:relative}.lr label{font-size:11px;font-weight:700;color:#6b5a3a}.lr input{width:100%;padding:7px;font-size:15px;border:1px solid #d9cdb5;border-radius:8px}.lr .x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:16px}
@@ -148,7 +154,7 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
     <div class="leg" id="leg"></div>
     <div class="row">
       <div class="seg" id="pm"><button data-pm="ask">叫价</button><button data-pm="tx">成交</button></div>
-      <button id="bBack2" title="退出，回到 Prop 3D">← 退出</button><button class="pri" id="bSet">☰ 路线</button><button class="pri" id="bSave" style="background:#b45309;border-color:#b45309">💾</button>
+      <button id="bBack2" title="退出，回到 Prop 3D">← 退出</button><button class="pri" id="bSet">☰ 路线</button><button class="pri" id="bSave" style="background:#b45309;border-color:#b45309">💾</button><button class="pri" id="bShare" title="发给客户">📤</button>
     </div>
   </div>
 </div>
@@ -157,12 +163,12 @@ body.routing .cd,body.routing .lm,body.routing #strip{display:none!important}
 <div id="strip"></div><div id="showT"></div><button id="bBack" title="退出">← 退出</button><button id="bEdit" title="显示按钮">✎</button>
 <div id="attr">地图字 © CARTO · 卫星 / 地形 © Esri · © OpenStreetMap contributors</div>
 <div id="sheet"><div class="hd"><h2 id="shT"></h2><button id="shX">✕</button></div><div class="bd" id="shB"></div></div>
-<div id="toast"></div>
+<button id="cWA">💬 WhatsApp</button><div id="toast"></div>
 <div id="busy">⏳ <span id="busyT">读取中…</span></div>
 <input type="file" id="fileIn" accept=".csv,text/csv,text/plain" style="display:none">
 <script>
 /* ===== 自动更新：每次打开都问一次服务器有没有新版本，有就马上换（不会再用到旧的） ===== */
-const APPV='2026-12-05d';
+const APPV='2026-12-05f';
 (function(){if(!/^https?:/.test(location.protocol))return;const f=location.pathname.split('/').pop()||'mrt.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const APPV='([^']+)'/);if(!m||m[1]===APPV)return;
     let k='upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
@@ -174,6 +180,8 @@ const APPV='2026-12-05d';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){toast('⚠ 储存空间满了');}}};
+const CUST=/^#c=/.test(location.hash);
+if(CUST){const g0=LS.get;LS.get=(k,d)=>/^rcm-(plan|data|ui|projects)$/.test(k)?d:g0(k,d);LS.set=()=>{};}
 let TT=0;function toast(s,ms){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('show'),ms||2600);}
 function busy(on,txt){$('busy').classList.toggle('show',!!on);if(txt)$('busyT').textContent=txt;}
 const R2=Math.PI/180;
@@ -582,7 +590,9 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
     <p class="hint">① 按下面复制程序 → ② 在 Cloudflare 建一个 Worker，贴上，Deploy → ③ 把它的网址（…workers.dev）贴在这里，储存。</p>
     <div class="row"><button id="rlCopy">📋 复制中转站程序</button><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">打开 Cloudflare ↗</a></div>
     <input id="rlUrl" type="url" autocomplete="off" placeholder="https://xxx.xxx.workers.dev" value="${esc(relayUrl())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin-top:8px">
-    <div class="row" style="margin-top:8px"><button class="pri" id="rlSave">💾 储存网址</button><button id="rlDel">🗑 不用中转站</button></div></div></details>
+    <div class="row" style="margin-top:8px"><button class="pri" id="rlSave">💾 储存网址</button><button id="rlDel">🗑 不用中转站</button></div>
+    <p class="hint" style="margin-top:10px"><b>📊 要知道客户开了 link 几次（追踪）：</b>④ 用上面最新的程序（有追踪）重新贴一次、Deploy → ⑤ Cloudflare 左边 <b>Storage &amp; Databases → KV</b> → Create，名字随便（例如 track）→ ⑥ 回到这个 Worker → <b>Settings → Bindings → Add → KV namespace</b>，Variable name 打 <b>TRACK</b>（大写），选刚才那个 → Deploy。</p>
+    <div class="row"><button id="rlTk">🧪 测试追踪</button><span id="rlTkM" class="hint" style="align-self:center;font-weight:700"></span></div></div></details>
    <details style="margin:0 0 12px;border:2px solid ${gKey()?'#047857':'#ea580c'};border-radius:12px;padding:8px 10px" ${gKey()?'':'open'}><summary style="font-weight:800">🗺 Google 地图 key（地标、📷 真实3D）<span id="mKS">${gKey()?' <b style="color:#047857">✅ 已储存</b>':' <b style="color:#b45309">（还没放）</b>'}</span></summary>
     <p class="hint">用 Google 免费的 <b>Maps Demo Key</b>，不用绑卡，每天用完会停、不会收钱。跟 Prop 3D 用同一把。拿 key：<a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">developers.google.com/maps/demo-key</a></p>
     <input id="mKey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(gKey())}" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:10px">
@@ -606,6 +616,7 @@ function openSetup(){LINES=LINES.length?LINES:LS.get('rcm-lines',[]);const st=PL
   if($('tKDel'))$('tKDel').onclick=()=>{if(!confirmTwice('tk'))return;$('tKey').value='';tkSet('');};
   if($('rlCopy'))$('rlCopy').onclick=async()=>{try{await navigator.clipboard.writeText(RELAY_CODE);toast('✅ 程序已复制，去 Cloudflare 贴上',3000);}catch(e){const t=document.createElement('textarea');t.value=RELAY_CODE;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('✅ 程序已复制');}catch(_){toast('复制不了，请长按选取');}t.remove();}};
   if($('rlSave'))$('rlSave').onclick=()=>{const v=$('rlUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/[\w.-]+\.workers\.dev$/.test(v)&&!/^https:\/\/[\w.-]+\.[a-z]{2,}$/.test(v)){toast('网址不对，应该像 https://xxx.workers.dev');return;}try{localStorage.setItem('rcm-relay',v);}catch(_){}toast('✅ 中转站已储存，再按「🧪 测试 key」');openSetup();};
+  if($('rlTk'))$('rlTk').onclick=async()=>{const rl=relayUrl(),m=$('rlTkM');if(!rl){m.textContent='先储存中转站网址';return;}m.textContent='测试中…';try{const r=await fetch(rl);const j=await r.json();m.innerHTML=j.track?'<span style="color:#047857">✅ 追踪可以用了</span>':'<span style="color:#b45309">中转站通了，但还没绑 KV（TRACK），或程序还是旧版</span>';}catch(e){m.innerHTML='<span style="color:#b91c1c">连不上中转站</span>';}};
   if($('rlDel'))$('rlDel').onclick=()=>{try{localStorage.removeItem('rcm-relay');}catch(_){}toast('已改回直接连 Tavily');openSetup();};
   if($('tKTest'))$('tKTest').onclick=async()=>{const m=$('tKMsg');const v=$('tKey').value.trim()||tvKey();if(!v){m.textContent='请先贴上 key';return;}m.innerHTML='🧪 正在测试…';
     try{const r=await fetch(tvEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+v},body:JSON.stringify({query:'Saville Cheras psf',max_results:1})});const j=await r.json().catch(()=>({}));
@@ -788,7 +799,7 @@ function openRoutes(){if(!PLAN){openSetup();return;}const o=fromCondo();
   if($('rM'))$('rM').onclick=()=>routeTo({lat:ms.x.lat,lng:ms.x.lng,name:ms.x.name+' 站'},'drive');
   if($('rMw'))$('rMw').onclick=()=>routeTo({lat:ms.x.lat,lng:ms.x.lng,name:ms.x.name+' 站'},'walk');
   if($('rH'))$('rH').onclick=()=>routeTo(hw.x,'drive');
-  if($('rHx'))$('rHx').onclick=()=>hwyAccess(o);
+  if($('rHx'))$('rHx').onclick=()=>CUST?(PLAN.hx?hxSheet():toast('这个还没准备好')):hwyAccess(o);
   if($('rH0'))$('rH0').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};
   if($('rQgo'))$('rQgo').onclick=async()=>{const q=$('rQ').value.trim();if(!q){toast('请写地址');return;}UI.rq=q;saveUI();const a=await geo(q);if(!a){toast('找不到这个地址，试试贴 Google 地图坐标');return;}routeTo(o,'drive',{lat:a[0],lng:a[1],name:q.length>18?q.slice(0,18)+'…':q});};
   $('shB').querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{closeSheetQuiet();playRoute(PLAN.routes[+b.dataset.rp]);});
@@ -802,9 +813,9 @@ $('rbR').onclick=()=>{if(RT.on)playRoute(RT.rec);};$('rbX').onclick=()=>{stopRou
 /* ========== 刷新 ========== */
 function refresh(keepSheet){calcTiers();strip();document.querySelectorAll('#pm button').forEach(b=>b.classList.toggle('on',b.dataset.pm===UI.pm));
   $('ttl').textContent=PLAN?`${PLAN.lineName}${PLAN.stations.length?'：'+sel()[0].name+' → '+sel()[sel().length-1].name:''}`:'沿线公寓比价';
-  $('kick').textContent=(UI.proj&&pjGet(UI.proj)?'📁 '+pjGet(UI.proj).name+' · ':'')+`${UI.radius} M · 版本 ${APPV.slice(5)}`;mapUI();req();}
+  $('kick').textContent=CUST?((CA.n?'经纪 '+CA.n+' · ':'')+'点楼盘看价钱'):(UI.proj&&pjGet(UI.proj)?'📁 '+pjGet(UI.proj).name+' · ':'')+`${UI.radius} M · 版本 ${APPV.slice(5)}`;mapUI();req();}
 addEventListener('resize',resize);resize();
-if(PLAN&&PLAN.stations&&PLAN.stations.length){refresh();const S=sel();const ft=condos().find(c=>(DATA[c.k]||{}).feat);
+if(CUST){setTimeout(custBoot,30);}else if(PLAN&&PLAN.stations&&PLAN.stations.length){refresh();const S=sel();const ft=condos().find(c=>(DATA[c.k]||{}).feat);
   if(ft){V.lat=ft.lat;V.lng=ft.lng;V.z=15;req();}else{V.lat=S[0].lat;V.lng=S[0].lng;V.z=12;setTimeout(()=>fitPts(S.map(s=>[s.lat,s.lng])),50);}}
 else{refresh();setTimeout(openSetup,300);}
 
@@ -984,9 +995,9 @@ function openSave(){const cur=UI.proj&&pjGet(UI.proj);
   $('shB').querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{if(!confirmTwice('pd'+b.dataset.pd))return;PJS=PJS.filter(p=>p.id!==b.dataset.pd);if(UI.proj===b.dataset.pd){UI.proj=null;saveUI();}pjWrite();refresh(true);openSave();toast('已删除');});
   $('pjB').onclick=async()=>{const imgs={};for(const p of PJS)for(const c of (p.plan&&p.plan.condos||[])){const v=await IDB.get('img:'+c.k);if(v)imgs[c.k]=v;}const blob=new Blob([JSON.stringify({app:'rcm',v:1,at:Date.now(),projects:PJS,imgs})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='沿线公寓比价-备份-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);toast('备份文件已下载');};
   $('pjR').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());const L=j.projects||[];let n=0;for(const [k,v] of Object.entries(j.imgs||{}))await IDB.put('img:'+k,v);L.forEach(p=>{if(!p||!p.id||!p.plan)return;const i=PJS.findIndex(x=>x.id===p.id);if(i>=0)PJS[i]=p;else PJS.push(p);n++;});pjWrite();toast(`还原了 ${n} 个项目`);openSave();}catch(e){toast('这个文件不对');}};f.click();};}
-$('bSave').onclick=openSave;
+$('bSave').onclick=openSave;$('bShare').onclick=openShare;
 /* 本机资料被清掉时，从 IndexedDB 拿回来 */
-(async()=>{const v=await IDB.get('rcm-projects');if(v){try{const L=JSON.parse(v);if(Array.isArray(L)&&L.length>PJS.length){PJS=L;LS.set('rcm-projects',PJS);refresh(true);}}catch(e){}}else if(PJS.length)IDB.put('rcm-projects',JSON.stringify(PJS));
+(async()=>{if(CUST)return;const v=await IDB.get('rcm-projects');if(v){try{const L=JSON.parse(v);if(Array.isArray(L)&&L.length>PJS.length){PJS=L;LS.set('rcm-projects',PJS);refresh(true);}}catch(e){}}else if(PJS.length)IDB.put('rcm-projects',JSON.stringify(PJS));
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}})();
 
 
@@ -1068,7 +1079,7 @@ function openTable(){if(!PLAN)return;const S=sel(),si=new Map(S.map((s,i)=>[s.id
   const H=[['name','楼盘'],['st','站'],['dist','离站'],['ask','现在叫价 psf'],['tx','以前成交 psf'],['diff','叫价 vs 成交'],['rent','月租'],['y','回报率'],['lay','户型'],['del','删除']];
   const filled=rows.filter(r=>r.ask||r.tx||r.rent).length;
   sheet('📋 楼盘比较表',`<p class="hint" style="margin-top:0">${S.length} 个站 · ${rows.length} 个楼盘 · ${filled} 个有价钱。点表头可以排序，点楼盘看详细。${rows.some(r=>r.demo)?' <b style="color:#b45309">有「示意」的是演示数字。</b>':''}</p>
-   ${rows.length&&filled<rows.length?`<div style="background:#eff6ff;border:2px solid #1d4ed8;border-radius:12px;padding:10px 12px;margin:0 0 10px"><b>还有 ${rows.length-filled} 个楼盘没有价钱</b><div class="hint" style="margin:4px 0 8px">按下面，自动上网查现在叫价、以前成交价、月租（要 Gemini key：${gemKey()?'<b style="color:#047857">✅ 已储存</b>':'<b style="color:#b45309">还没放</b>'}）。</div><button class="pri" id="tbWeb2" style="width:100%;background:#1d4ed8;border-color:#1d4ed8">🌐 自动查全部价钱</button></div>`:''}${rows.length?`<div class="tbw"><table class="tb"><thead><tr>${H.map(([k,n])=>`<th data-sk="${k}">${n}${TBS.k===k?(TBS.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
+   ${!CUST&&rows.length&&filled<rows.length?`<div style="background:#eff6ff;border:2px solid #1d4ed8;border-radius:12px;padding:10px 12px;margin:0 0 10px"><b>还有 ${rows.length-filled} 个楼盘没有价钱</b><div class="hint" style="margin:4px 0 8px">按下面，自动上网查现在叫价、以前成交价、月租（要 Gemini key：${gemKey()?'<b style="color:#047857">✅ 已储存</b>':'<b style="color:#b45309">还没放</b>'}）。</div><button class="pri" id="tbWeb2" style="width:100%;background:#1d4ed8;border-color:#1d4ed8">🌐 自动查全部价钱</button></div>`:''}${rows.length?`<div class="tbw"><table class="tb"><thead><tr>${H.map(([k,n])=>`<th data-sk="${k}">${n}${TBS.k===k?(TBS.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
    ${rows.map(r=>`<tr data-ck="${esc(r.c.k)}"><td><b>${esc(r.c.short||r.c.name)}</b>${r.demo?'<span class="sm" style="color:#b45309">示意</span>':r.web?'<span class="sm">🌐 网上查</span>':''}</td><td>${esc(r.st)}</td><td>${r.dist} 米<span class="sm">走 ${walkMin(r.dist)} 分钟</span></td>
      <td>${r.ask?'<b>RM'+Math.round(r.ask)+'</b>'+(r.tot?'<span class="sm">约 '+fmtRM(r.tot)+'</span>':''):'—'}</td>
      <td>${r.tx?'RM'+Math.round(r.tx)+(r.d.txn?'<span class="sm">'+r.d.txn+' 笔'+(r.d.web&&r.d.web.per?' · '+esc(r.d.web.per):'')+'</span>':''):'—'}</td>
@@ -1152,7 +1163,7 @@ async function tvAsk(c){const st=(PLAN.stations.find(x=>x.id===c.st)||{}).name||
 
 
 /* ===== 中转站（Cloudflare Worker）：避免浏览器挡住 Tavily ===== */
-const RELAY_CODE="// 沿线公寓比价 · 价钱搜索中转站（Cloudflare Worker）\n// 只准 3d.svjproperties.win 用；Tavily key 由 app 带过来，这里不存任何 key。\nexport default {\n  async fetch(req) {\n    const origin = req.headers.get('Origin') || '';\n    const ok = /^https:\\/\\/(3d\\.svjproperties\\.win|3dporp\\.netlify\\.app)$/.test(origin);\n    const cors = {\n      'Access-Control-Allow-Origin': ok ? origin : 'https://3d.svjproperties.win',\n      'Access-Control-Allow-Methods': 'POST, OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type, Authorization',\n      'Vary': 'Origin'\n    };\n    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!ok) return new Response('{\"error\":\"只准自己的网站用\"}', { status: 403, headers: cors });\n    if (req.method !== 'POST') return new Response('{\"ok\":true}', { status: 200, headers: cors });\n    const path = new URL(req.url).pathname;\n    const target = path.startsWith('/extract') ? 'https://api.tavily.com/extract' : 'https://api.tavily.com/search';\n    const r = await fetch(target, {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },\n      body: await req.text()\n    });\n    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });\n  }\n};\n";
+const RELAY_CODE="// 沿线公寓比价 · 中转站（Cloudflare Worker）v2\n// 1) 价钱搜索：转给 Tavily（key 由 app 带过来，这里不存任何 key）\n// 2) 客户 link 追踪：记录客户打开几次、看了什么（要绑一个 KV，名字叫 TRACK）\n// 只准 3d.svjproperties.win / 3dporp.netlify.app 用。\nexport default {\n  async fetch(req, env) {\n    const origin = req.headers.get('Origin') || '';\n    const ok = /^https:\\/\\/(3d\\.svjproperties\\.win|3dporp\\.netlify\\.app)$/.test(origin);\n    const cors = {\n      'Access-Control-Allow-Origin': ok ? origin : 'https://3d.svjproperties.win',\n      'Access-Control-Allow-Methods': 'POST, OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type, Authorization',\n      'Vary': 'Origin'\n    };\n    const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });\n    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!ok) return J({ error: '只准自己的网站用' }, 403);\n    if (req.method !== 'POST') return J({ ok: true, track: !!env.TRACK });\n    const path = new URL(req.url).pathname;\n\n    /* ---------- 追踪 ---------- */\n    if (path === '/new' || path === '/t' || path === '/s') {\n      if (!env.TRACK) return J({ error: '还没绑 KV（TRACK）' }, 501);\n      let b = {};\n      try { b = JSON.parse(await req.text()); } catch (e) { return J({ error: 'bad' }, 400); }\n      const okId = v => typeof v === 'string' && /^[a-z0-9]{6,24}$/.test(v);\n      if (path === '/new') {\n        if (!okId(b.id) || !okId(b.sk)) return J({ error: 'bad id' }, 400);\n        const old = await env.TRACK.get('m:' + b.id, 'json');\n        if (old && old.sk !== b.sk) return J({ error: 'exists' }, 409);\n        await env.TRACK.put('m:' + b.id, JSON.stringify({ sk: b.sk, t: String(b.t || '').slice(0, 80), c: String(b.c || '').slice(0, 60), at: Date.now(), n: 0, last: 0, ev: [] }));\n        return J({ ok: true });\n      }\n      if (path === '/t') {\n        if (!okId(b.id)) return J({ error: 'bad id' }, 400);\n        const m = await env.TRACK.get('m:' + b.id, 'json');\n        if (!m) return J({ ok: false });\n        const e = String(b.e || '').slice(0, 12), x = String(b.x || '').slice(0, 60);\n        if (e === 'open') m.n = (m.n || 0) + 1;\n        m.last = Date.now();\n        m.ev = (m.ev || []).concat([{ e, x, at: m.last }]).slice(-120);\n        await env.TRACK.put('m:' + b.id, JSON.stringify(m));\n        return J({ ok: true });\n      }\n      if (path === '/s') {\n        const out = {};\n        for (const q of (b.list || []).slice(0, 40)) {\n          if (!okId(q.id)) continue;\n          const m = await env.TRACK.get('m:' + q.id, 'json');\n          if (m && m.sk === q.sk) out[q.id] = { n: m.n || 0, last: m.last || 0, ev: m.ev || [] };\n        }\n        return J(out);\n      }\n    }\n\n    /* ---------- 价钱搜索（Tavily） ---------- */\n    const target = path.startsWith('/extract') ? 'https://api.tavily.com/extract' : 'https://api.tavily.com/search';\n    const r = await fetch(target, {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json', 'Authorization': req.headers.get('Authorization') || '' },\n      body: await req.text()\n    });\n    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json' } });\n  }\n};\n";
 function relayUrl(){try{return (localStorage.getItem('rcm-relay')||'').replace(/\/+$/,'');}catch(e){return '';}}
 function tvEndpoint(){const r=relayUrl();return r?r+'/search':'https://api.tavily.com/search';}
 
@@ -1383,6 +1394,77 @@ function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Mat
 function drawHx(){const H=PLAN&&PLAN.hx;if(!H||VW()!=='route')return;const pin=(q,col,tx)=>{const p=toScr(q.lat,q.lng);if(!p||p[2]<=0)return;g.beginPath();g.arc(p[0],p[1],11,0,7);g.fillStyle=col;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
     g.fillStyle='#fff';g.font='800 13px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(tx,p[0],p[1]+1);g.textBaseline='alphabetic';};
   H.in.forEach(x=>pin(x.gate,'#ea580c','⬆'));H.out.forEach(x=>pin(x.gate,'#7c3aed','⬇'));}
+
+/* ===================== 📤 发给客户：生成一条 link（资料全部在 link 里面，不用上传）＋ 追踪客户看了几次 ===================== */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+async function zEnc(o){const tx=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){try{const st=new Blob([tx]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()));}catch(e){}}return 'j'+b64u(tx);}
+async function zDec(t){const k=t[0],u=ub64(t.slice(1));let tx;
+  if(k==='z'){const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));tx=new TextDecoder().decode(await new Response(st).arrayBuffer());}else tx=new TextDecoder().decode(u);return JSON.parse(tx);}
+const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');};
+const SHK='rcm-shares';const shares=()=>{try{return JSON.parse(localStorage.getItem(SHK)||'[]');}catch(e){return [];}};const sharesSave=L=>{try{localStorage.setItem(SHK,JSON.stringify(L.slice(0,40)));}catch(e){}};
+const agentGet=()=>{try{return JSON.parse(localStorage.getItem('rcm-agent')||'{}');}catch(e){return {};}};
+const DKEEP=['ask','tx','txn','rmin','rmax','size','lay','tenure','yr','units','feat','web','note'];
+function shareSnap(){const C=condos();const ks=new Set(C.map(c=>c.k));const D={};
+  C.forEach(c=>{const d=DATA[c.k];if(!d)return;const o={};if(d.demo){if(d.feat)o.feat=true;}else DKEEP.forEach(f=>{if(d[f]!=null&&d[f]!=='')o[f]=d[f];});if(Object.keys(o).length)D[c.k]=o;});
+  const P={lineId:PLAN.lineId,lineName:PLAN.lineName,color:PLAN.color,stations:PLAN.stations,from:PLAN.from,to:PLAN.to,condos:C.map(c=>({k:c.k,name:c.name,short:c.short,lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),st:c.st,dist:c.dist})),hidden:[]};
+  ['lm','hwy','hx','routes'].forEach(f=>{if(PLAN[f])P[f]=PLAN[f];});return {P,D,U:{pm:UI.pm,layer:UI.layer,d3:UI.d3,radius:UI.radius}};}
+async function openShare(){if(!PLAN||!condos().length){toast('先选路线、找到楼盘，才可以发给客户');return;}const A=agentGet(),rl=relayUrl();
+  sheet('📤 发给客户',`<p class="hint" style="margin-top:0">生成一条 link，客户用手机打开就可以：看地图上的楼盘、按楼盘看<b>叫价 / 成交价 / 租金</b>、看开车 / 走路要多久、看进出 highway。客户<b>改不到</b>你的资料，也看不到你的 API key。</p>
+   <div class="fm"><label>客户名字</label><input id="shC" placeholder="例如 Mr Tan（只有你看到，用来追踪）">
+   <label>你的名字</label><input id="shN" value="${esc(A.n||'')}" placeholder="例如 Joe Sim">
+   <label>你的 WhatsApp</label><input id="shP" inputmode="tel" value="${esc(A.ph||'')}" placeholder="例如 60123456789"></div>
+   <p class="hint">「示意数字」的楼盘不会把价钱发出去，只发真的价钱。客户的手机上会有一个「💬 WhatsApp 问 ${esc(A.n||'你')}」按钮。</p>
+   <div class="row"><button class="pri" id="shGo">🔗 生成 link</button></div><div id="shOut"></div>
+   <h4 style="margin:14px 0 4px">📊 已经发出去的 link</h4>${rl?'':'<p class="hint" style="color:#b45309"><b>⚠ 还没设置追踪</b>：link 可以照样发、照样用，但你看不到客户开了几次。设置方法：☰ 路线 → 价钱搜索中转站，用新版中转站程序（有追踪）再加一个 KV。</p>'}<div id="shList"><p class="hint">读取中…</p></div>`);
+  $('shGo').onclick=async()=>{const c=$('shC').value.trim(),n=$('shN').value.trim(),ph=$('shP').value.replace(/[^\d]/g,'');try{localStorage.setItem('rcm-agent',JSON.stringify({n,ph}));}catch(e){}
+    if(ph&&!/^\d{9,13}$/.test(ph)){toast('WhatsApp 号码要连国家号，例如 60123456789');return;}
+    const id=rid(10),sk=rid(16);const snap=shareSnap();snap.A={n,ph,rl,id,c:0};
+    const url=location.origin+location.pathname+'#c='+await zEnc(snap);let trk=false;
+    if(rl){try{const r=await fetch(rl+'/new',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id,sk,t:PLAN.lineName,c})});trk=r.ok;}catch(e){}}
+    const L=shares();L.unshift({id,sk,c,t:PLAN.lineName,at:Date.now(),url,trk});sharesSave(L);
+    const msg=`你好${c?' '+c:''}！这是 ${PLAN.lineName} 沿线公寓的价钱比较和路程，打开就可以看：`;
+    $('shOut').innerHTML=`<div style="border:2px solid #1d4ed8;border-radius:12px;padding:10px;margin-top:8px;background:#eff6ff"><b>✅ Link 好了</b>${trk?' · <span style="color:#047857;font-weight:800">有追踪</span>':rl?' · <span style="color:#b45309">追踪没开到（中转站还是旧版或没有 KV）</span>':''}
+      <textarea readonly style="width:100%;height:64px;font-size:12px;margin-top:6px">${esc(url)}</textarea>
+      <div class="row"><button class="pri" id="shCp">📋 复制 link</button><a class="btn pri" style="background:#16a34a;border-color:#16a34a;color:#fff" href="https://wa.me/?text=${encodeURIComponent(msg+'\n'+url)}" target="_blank" rel="noopener">💬 用 WhatsApp 发</a><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">👀 自己先看</a></div>
+      <p class="hint" style="font-size:11px">link 长度 ${url.length.toLocaleString()} 个字（资料全部在 link 里面）。你自己打开不会算进次数。</p></div>`;
+    $('shCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('✅ 已复制');}catch(e){$('shOut').querySelector('textarea').select();toast('长按选择复制');}};shList();};
+  shList();}
+async function shList(){const el=$('shList');if(!el)return;const L=shares(),rl=relayUrl();if(!L.length){el.innerHTML='<p class="hint">还没有。</p>';return;}
+  let st={};if(rl&&L.some(x=>x.trk)){try{const r=await fetch(rl+'/s',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({list:L.filter(x=>x.trk).map(x=>({id:x.id,sk:x.sk}))})});if(r.ok)st=await r.json();}catch(e){}}
+  const ago=t=>{if(!t)return '—';const m=Math.round((Date.now()-t)/60000);return m<1?'刚刚':m<60?m+' 分钟前':m<1440?Math.round(m/60)+' 小时前':Math.round(m/1440)+' 天前';};
+  const EV={condo:'看楼盘',table:'看价钱表',route:'看路程',hx:'看进出 highway',lm:'看地标',wa:'按 WhatsApp'};
+  el.innerHTML=L.map((x,i)=>{const s=st[x.id];let inf='';
+    if(!x.trk)inf='<span class="hint">没有追踪</span>';else if(!s)inf='<span class="hint">读不到次数（中转站没回应）</span>';
+    else{const cnt={};(s.ev||[]).forEach(e=>{if(e.e==='open')return;const k=(EV[e.e]||e.e)+(e.x?'：'+e.x:'');cnt[k]=(cnt[k]||0)+1;});
+      inf=`<b style="color:${s.n?'#047857':'#888'}">打开 ${s.n||0} 次</b> · 最后 ${ago(s.last)}${Object.keys(cnt).length?'<br><small>'+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>esc(k)+' ×'+v).join(' · ')+'</small>':''}`;}
+    return `<div class="li" style="align-items:center"><div class="nm"><b>${esc(x.c||'（没写名字）')}</b><small>${esc(x.t||'')} · ${new Date(x.at).toLocaleDateString()}</small><div style="font-size:13px;margin-top:3px">${inf}</div></div><button data-shc="${i}">📋</button><button data-shd="${i}" style="color:#b91c1c">🗑</button></div>`;}).join('')+(rl?'<div class="row"><button id="shRf">🔄 更新次数</button></div>':'');
+  el.querySelectorAll('[data-shc]').forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.shc];try{await navigator.clipboard.writeText(x.url);toast('✅ 已复制这条 link');}catch(e){prompt('复制 link：',x.url);}});
+  el.querySelectorAll('[data-shd]').forEach(b=>b.onclick=()=>{if(!confirm('从清单拿掉？（客户的 link 还是可以开）'))return;L.splice(+b.dataset.shd,1);sharesSave(L);shList();});
+  if($('shRf'))$('shRf').onclick=shList;}
+/* ---------- 客户那边 ---------- */
+let CA={},CPT=new Map();
+function cPing(e,x){if(!CUST||!CA.rl||!CA.id)return;if(shares().some(s=>s.id===CA.id))return;/* 自己打开不算 */
+  const k=e+'|'+(x||'');const t=Date.now();if(CPT.has(k)&&t-CPT.get(k)<20000)return;CPT.set(k,t);
+  try{fetch(CA.rl+'/t',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:CA.id,e,x:x?String(x).slice(0,60):''})}).catch(()=>{});}catch(_){}}
+async function custBoot(){busy(1,'正在打开…');let o=null;try{o=await zDec(location.hash.slice(3));}catch(e){}busy(0);
+  if(!o||!o.P||!o.P.stations){sheet('打不开',`<p class="hint">这条 link 不完整（可能复制的时候少了一段）。请叫经纪再发一次。</p>`);return;}
+  PLAN=o.P;DATA=o.D||{};Object.assign(UI,o.U||{});UI.view='line';UI.show=false;UI.proj=null;UI.focus=null;CA=o.A||{};
+  document.body.classList.add('cust');if(!PLAN.hx)document.body.classList.add('nohx');
+  const C=PLAN.condos||[];refresh();const ft=C.find(c=>(DATA[c.k]||{}).feat);const S=sel();setTimeout(()=>fitPts((C.length?C:S).map(c=>[c.lat,c.lng])),60);
+  $('ttl').textContent=PLAN.lineName||'沿线公寓';setTimeout(()=>{$('kick').textContent=(CA.n?'经纪 '+CA.n+' · ':'')+'点楼盘看价钱';},80);
+  if(CA.ph){const b=$('cWA');b.textContent='💬 WhatsApp 问 '+(CA.n||'经纪');b.classList.add('on');b.onclick=()=>{cPing('wa');window.open('https://wa.me/'+CA.ph+'?text='+encodeURIComponent('你好'+(CA.n?' '+CA.n:'')+'，我在看 '+(PLAN.lineName||'')+' 的公寓，想多了解一下'+(ACT&&ACT.c?'：'+((C.find(c=>c.k===ACT.c)||{}).name||''):'')),'_blank');};}
+  /* 记录客户看了什么 */
+  const wrap=(fn,f)=>function(){try{f.apply(this,arguments);}catch(e){}return fn.apply(this,arguments);};
+  openCondo=wrap(openCondo,k=>{const c=C.find(x=>x.k===k);cPing('condo',c&&c.name);});openTable=wrap(openTable,()=>cPing('table'));
+  routeTo=wrap(routeTo,(d,m)=>cPing('route',(m==='walk'?'走路 ':'开车 ')+((d&&d.name)||'')));hxSheet=wrap(hxSheet,()=>cPing('hx'));
+  cPing('open');
+  sheet('👋 你好'+(CA.n?'，我是 '+esc(CA.n):''),`<p class="hint" style="margin-top:0;font-size:15px">这是 <b>${esc(PLAN.lineName||'')}</b> 沿线 ${C.length} 个公寓的价钱比较。</p>
+   <p class="hint">👉 按地图上的楼盘名字：看<b>叫价、真实成交价、租金</b><br>👉 按下面「🚗 路程」：看开车 / 走路去火车站、大路要多久${PLAN.hx?'，还有在哪里上下 highway':''}</p>
+   <div class="row"><button class="pri" id="cuTb">📋 看价钱表</button><button class="pri" id="cuRt" style="background:#b45309;border-color:#b45309">🚗 路程</button><button id="cuMap">🗺 自己看地图</button></div>
+   <p class="hint" style="font-size:11px;color:#888">价钱来自 iProperty / PropertyGuru / Brickz 等网上资料${Object.values(DATA).some(d=>d.web)?'，每个楼盘里面有写来源':''}，只供参考，以最新成交为准。</p>`);
+  $('cuTb').onclick=()=>openTable();$('cuRt').onclick=()=>{closeSheet();setView('route');};$('cuMap').onclick=closeSheet;}
 window.__rcm={PLAN:()=>PLAN,DATA:()=>DATA,V};
 </script>
 </body>
