@@ -1289,7 +1289,7 @@ async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}c
   try{const ll=`${o.lat.toFixed(5)},${o.lng.toFixed(5)}`;
     /* 轻的问法：只拿匝道（有坐标）+ 接到匝道的 highway（只拿名字和点号，不拿整条线），在 KL 也很快 */
     const q=`[out:json][timeout:30];way["highway"~"^(motorway_link|trunk_link)$"](around:4500,${ll})->.l;.l out body geom;node(w.l)->.n;way(bn.n)["highway"~"^(motorway|trunk)$"]->.h;.h out body;`;
-    let j=null,err=null;for(let t=0;t<2&&!j;t++){try{j=await overpass(q,30000);}catch(e){err=e;busy(1,'地图资料库有点忙，再试一次…');await new Promise(r=>setTimeout(r,1500));}}
+    let j=null,err=null;for(let t=0;t<3&&!j;t++){try{j=await overpass(q,30000);if(j&&j.remark&&!(j.elements||[]).length){j=null;throw new Error('地图资料库太忙（'+String(j&&j.remark||'').slice(0,40)+'）');}}catch(e){err=e;busy(1,'地图资料库有点忙，再试一次…');await new Promise(r=>setTimeout(r,1500));}}
     if(!j)throw err||new Error('网络');
     const HN=new Map(),LK=[];
     for(const e of j.elements||[]){if(e.type!=='way')continue;const t=e.tags||{};
@@ -1306,14 +1306,18 @@ async function hwyAccess(o){if(!o){toast('先设一个 ⭐ 主推盘');return;}c
       IN.push({hw:h.nm,rf:h.rf,to:dest(ch),gate:{lat:st.lat,lng:st.lon},snap:{lat:en.lat,lng:en.lon}});});
     LK.forEach(l=>{if(!HN.has(l.s))return;const ch=fwd(l);if(!ch)return;const lc=ch[ch.length-1],en=lc.g[lc.g.length-1],st=l.g[1]||l.g[0],h=HN.get(l.s);
       OUT.push({hw:h.nm,rf:h.rf,to:dest(ch),gate:{lat:en.lat,lng:en.lon},snap:{lat:st.lat,lng:st.lon}});});
-    if(!IN.length&&!OUT.length){busy(0);toast('附近 5 公里找不到 highway 的上下口，改用最近的大路入口',4000);const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}return;}
+    const DG=`资料：匝道 ${LK.length} 段 · 接到 ${new Set([...HN.values()].map(h=>h.nm)).size} 条大路 · 上口 ${IN.length} · 下口 ${OUT.length}`;
+    if(!IN.length&&!OUT.length){busy(0);
+      sheet('🛣 进出 highway · '+esc(o.name),`<p class="hint" style="margin-top:0;font-weight:800">${LK.length?'附近有匝道，但分不出哪个是上口、哪个是下口（地图资料没写清楚）。':'附近 4.5 公里内，地图资料（OpenStreetMap）没有标 highway 的上下匝道。'}</p>
+       <p class="hint">可以先看最近的大路入口（开车路线是真的），或者等 10 秒再找一次。</p><div class="row"><button class="pri" id="hxNear">🛣 看最近的大路入口</button><button id="hxAg">🔄 再找一次</button></div><p class="hint" style="font-size:11px;color:#888">${DG}</p>`);
+      $('hxAg').onclick=()=>hwyAccess(o);$('hxNear').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};return;}
     /* 先用直线距离挑最近的，再问真的开车时间 */
     const near=(L,f)=>L.map(x=>({...x,sd:hav(o.lat,o.lng,f(x).lat,f(x).lng)})).sort((a,b)=>a.sd-b.sd).slice(0,24);
     const I=near(IN,x=>x.gate),O=near(OUT,x=>x.gate);busy(1,'正在算开车时间…');
     if(I.length){try{const m=await osrmMx([o],I.map(x=>x.snap));I.forEach((x,i)=>{x.t=m.t[0][i];x.d=m.d[0]&&m.d[0][i];});}catch(e){}}
     if(O.length){try{const m=await osrmMx(O.map(x=>x.snap),[o]);O.forEach((x,i)=>{x.t=m.t[i]&&m.t[i][0];x.d=m.d[i]&&m.d[i][0];});}catch(e){}}
     const best=L=>{const G=new Map();L.forEach(x=>{if(x.t==null)x.t=x.sd/8;const k=x.hw+'|'+(x.to||'');const g=G.get(k);if(!g||x.t<g.t)G.set(k,x);});return [...G.values()].sort((a,b)=>a.t-b.t).slice(0,6);};
-    HX={lat:o.lat,lng:o.lng,name:o.name,in:best(I),out:best(O)};PLAN.hx=HX;savePlan();busy(0);hxSheet();req();}
+    HX={lat:o.lat,lng:o.lng,name:o.name,in:best(I),out:best(O),dg:DG};PLAN.hx=HX;savePlan();busy(0);hxSheet();req();}
   catch(e){busy(0);sheet('🛣 进出 highway',`<p class="hint" style="margin-top:0;color:#b91c1c;font-weight:800">这次找不到：${esc(e.message||String(e))}</p><p class="hint">通常是免费的地图资料库（OpenStreetMap）一时太忙，等 10 秒再按一次就可以。</p><div class="row"><button class="pri" id="hxAg">🔄 再找一次</button><button id="hxNear">🛣 先看最近的大路入口</button></div>`);
     $('hxAg').onclick=()=>hwyAccess(o);$('hxNear').onclick=async()=>{const h=await findHwy(o);if(h){PLAN.hwy=h;savePlan();routeTo(h,'drive');}};}}
 function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Math.round(t/60));const km=d=>d?(d/1000).toFixed(1)+' 公里':'';
@@ -1322,7 +1326,7 @@ function hxSheet(){const H=PLAN&&PLAN.hx;if(!H)return;const mn=t=>Math.max(1,Mat
    <h4 style="margin:10px 0 4px">⬆️ 上 highway（出门）</h4>${H.in.map((x,i)=>row(x,i,'in')).join('')||'<p class="hint">附近找不到上口</p>'}
    <h4 style="margin:12px 0 4px">⬇️ 下 highway（回家）</h4>${H.out.map((x,i)=>row(x,i,'out')).join('')||'<p class="hint">附近找不到下口</p>'}
    <p class="hint" style="margin-top:10px">地图上：橙色 ⬆ = 上口，紫色 ⬇ = 下口。资料来自 OpenStreetMap + 免费 OSRM 导航，时间是不塞车的估计；少数口在地图资料里没有方向名字，就只写 highway 名。</p>
-   <div class="row"><button id="hxRe">🔄 重新找</button><button id="hxOff">隐藏地图上的上下口</button></div>`);
+   <div class="row"><button id="hxRe">🔄 重新找</button><button id="hxOff">隐藏地图上的上下口</button></div>${H.dg?`<p class="hint" style="font-size:11px;color:#888">${H.dg}</p>`:''}`);
   $('shB').querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>{const k=b.dataset.hx,i=+k.slice(k.startsWith('in')?2:3),o={lat:H.lat,lng:H.lng,name:H.name};
     if(k.startsWith('in')){const x=H.in[i];routeTo({lat:x.snap.lat,lng:x.snap.lng,name:'上 '+x.hw+(x.to?'（往 '+x.to+'）':'')},'drive',o);}
     else{const x=H.out[i];routeTo(o,'drive',{lat:x.snap.lat,lng:x.snap.lng,name:'下 '+x.hw+(x.to?'（'+x.to+' 方向口）':'')});}});
