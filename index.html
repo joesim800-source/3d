@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08e';
+const P3V='2026-12-08f';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08E';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08F';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -3832,6 +3832,7 @@ function fmUnitB(b){const old=FMU.get(b.id);if(old)old.forEach(o=>freeMesh(o.m))
   const at=(x,z,skip)=>R.find(q=>q!==skip&&x>q.x0+1e-3&&x<q.x1-1e-3&&z>q.z0+1e-3&&z<q.z1-1e-3);
   b.cells.forEach((cl,ci)=>{if(cl.core||cl.cor)return;const lab=String(cl.label||'').trim();if(!lab)return;
     const mine=R.filter(q=>q.ci===ci);if(!mine.length)return;const M=mine.reduce((a,q)=>(q.x1-q.x0)*(q.z1-q.z0)>(a.x1-a.x0)*(a.z1-a.z0)?q:a);
+    if(M.thin)return;/* 整个单位只是一条窄过 2.6 米的长条（阳台 / 走廊边），不是真的单位，不放门牌 */
     const T=fmTexU(lab),arr=[],faces=[];
     /* 门牌只放在这个单位「主体」那一块的外墙；外面如果隔着细长条（阳台），门牌放到阳台外面 */
     [[-1,0],[1,0],[0,-1],[0,1]].forEach(([nx,nz])=>{const len=nx?M.z1-M.z0:M.x1-M.x0;if(len<2)return;
