@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08g';
+const P3V='2026-12-08h';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -721,6 +721,10 @@ function hitT(px,py,pz,sx,sy,sz,o){
   let best=Infinity;for(const q of P){const v=slab(q.x0,q.x1,q.z0,q.z1);if(v<best)best=v;}return best;
 }
 function firstHit(px,py,pz,sx,sy,sz,skip,limit){let best=Infinity,bo=null;for(const o of S.buildings){if(o.id===skip)continue;const q=hitT(px,py,pz,sx,sy,sz,o);if(q<best){best=q;bo=o;}}return best<(limit||Infinity)?{t:best,o:bo}:null;}
+/* 楼层号码从停车场（podium）开始算：下面停车场 5 层，住宅第一层就是 6 楼 */
+function flOff(b){if(!b||b.type!=='own')return 0;if(b.flOff!=null&&b.flOff!=='')return Math.max(0,Math.round(+b.flOff)||0);if(!(b.y0>0.5))return 0;
+  const pd=S.buildings.find(o=>o.type==='pod'&&Math.abs((o.y0||0)+o.fh*o.floors-b.y0)<1.5&&inFoot(o,b.x,b.z));return pd?pd.floors+Math.round((pd.y0||0)/3.2):Math.round(b.y0/3.2);}
+function flTop(b){return b.floors+flOff(b);}
 function inFoot(o,x,z){const p=rotY(x-o.x,z-o.z,-rad(o.rot));const P=partsM(o);if(P)return P.some(q=>p[0]>=q.x0&&p[0]<=q.x1&&p[1]>=q.z0&&p[1]<=q.z1);return Math.abs(p[0])<=o.w/2&&Math.abs(p[1])<=o.d/2;}
 function unitNo(k){return String(k+1).padStart(2,'0');}
 
@@ -773,7 +777,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08G';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08H';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -949,7 +953,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function syncLabels(){
   for(const [id,el] of labMap)if(!bById(id)){el.remove();labMap.delete(id);}
   S.buildings.forEach(b=>{let el=labMap.get(b.id);if(!el){el=document.createElement('div');labelsEl.appendChild(el);labMap.set(b.id,el);}
-    el.className='lab'+(b.type==='own'?'':' nb');el.innerHTML='<b>'+esc(b.name||'')+'</b>'+b.floors+'F';});
+    el.className='lab'+(b.type==='own'?'':' nb');el.innerHTML='<b>'+esc(b.name||'')+'</b>'+flTop(b)+'F';});
   if(!northLab){northLab=document.createElement('div');northLab.className='lab north';labelsEl.appendChild(northLab);}
   northLab.textContent=t('dirs').split(',')[0];redraw();
 }
@@ -1230,7 +1234,7 @@ function roadOpts(sel){return Object.keys(ROADT).map(k=>`<option value="${k}"${s
 /* ======================= 面板 ======================= */
 const panel=$('panel');let panelMode=null,panelHidden=false,lastPM=null;
 function stepper(key,val,st){return `<div class="step"><button data-st="${key}" data-v="${-st*5}">−${st*5}</button><button data-st="${key}" data-v="${-st}">−</button><input type="number" data-k="${key}" value="${val}" inputmode="decimal"><button data-st="${key}" data-v="${st}">＋</button><button data-st="${key}" data-v="${st*5}">＋${st*5}</button></div>`;}
-const LIM={floors:[1,100],fh:[2.5,6],w:[3,300],d:[3,300],rot:[-180,180],units:[1,12]};
+const LIM={flOff:[0,30],floors:[1,100],fh:[2.5,6],w:[3,300],d:[3,300],rot:[-180,180],units:[1,12]};
 function floorRows(b){
   if(S.mode==='none'||S.mode==='look'||S.mode==='type'||S.mode==='band'||b.type!=='own')return '';ensure(S.mode);const r=R[modeKey()][b.id];if(!r)return '';
   const title=S.mode==='sun'?t('rows_sun',dateLabel(),fmtH(S.anaStart),fmtH(S.anaEnd)):S.mode==='west'?t('rows_west',S.westFrom):S.mode==='noise'?t('rows_noise',S.night?t('night'):t('day')):t('rows_wind',windName());
@@ -1333,7 +1337,7 @@ function panelBody(){
     <div class="row"><label>${t('f_name')}</label><input type="text" data-k="name" value="${esc(b.name)}"></div>
     ${b.type==='own'?`<div class="row"><label>${t('f_note')}</label><input type="text" data-k="note" value="${esc(b.note||'')}" placeholder="${t('f_note_ph')}"></div>`:''}
     <div class="row"><label>${t('f_type')}</label><select data-k="type"><option value="own"${b.type==='own'?' selected':''}>${t('own_l')}</option><option value="nb"${b.type==='nb'?' selected':''}>${t('nb_l')}</option></select></div>
-    <div class="row"><label>${t('f_floors')}</label>${stepper('floors',b.floors,1)}</div>
+    <div class="row"><label>${t('f_floors')}</label>${stepper('floors',b.floors,1)}</div>${b.type==='own'?`<div class="row"><label>🅿 下面停车场几层</label><input type="number" data-k="flOff" min="0" max="30" value="${b.flOff!=null&&b.flOff!==''?b.flOff:''}" placeholder="自动 ${flOff(b)}" inputmode="numeric" style="width:90px"></div><p class="hint" style="margin:0 0 6px">楼层号码从停车场开始算：停车场 ${flOff(b)} 层 + 住宅 ${b.floors} 层 = 最高 ${flTop(b)} 楼。空着就自动按下面的停车场。</p>`:''}
     <div class="row"><label>${t('f_fh')}</label><input type="number" data-k="fh" value="${b.fh}" step="0.1" inputmode="decimal"></div>
     <div class="row"><label>${t('f_w')}</label><input type="number" data-k="w" value="${b.w}" step="1" inputmode="decimal"></div>
     <div class="row"><label>${t('f_d')}</label><input type="number" data-k="d" value="${b.d}" step="1" inputmode="decimal"></div>
@@ -1455,6 +1459,7 @@ panel.addEventListener('input',e=>{
     if(k==='note'){b.note=tg.value;save();return;}
     if(k==='layout'){b.layout=tg.value;if(b.layout==='double'){if(!b.front)b.front='1,3,5,7,9,11,13';if(!b.back)b.back='2,4,6,LIF,8,10,12';}b.ut=null;changed(b,true);return;}
     if(k==='front'||k==='back'){b[k]=tg.value;buildBuilding(b);save();invalidate();return;}
+    if(k==='flOff'){const v=tg.value.trim();b.flOff=v===''?null:Math.max(0,Math.min(30,Math.round(+v)||0));buildBuilding(b);syncLabels();save();invalidate();return;}
     if(k==='type'||k==='face'){b[k]=tg.value;if(k==='type'){b.units=tg.value==='nb'?1:Math.max(2,b.units);}changed(b,true);return;}
     const v=parseFloat(tg.value);if(isNaN(v))return;const L=LIM[k];if(v<L[0]||v>L[1])return;b[k]=(k==='floors'||k==='units')?Math.round(v):v;
     if(k==='rot'){$('rotL').textContent=t('f_rot',v);buildBuilding(b);save();invalidate();return;}
@@ -1483,7 +1488,7 @@ function viewInfo(){
   for(let a=-60;a<=60;a+=5){const r=rotY(v.nw[0],v.nw[1],rad(a));const h=firstHit(eye.x,eye.y,eye.z,r[0],0,r[1],b.id,300);tot++;if(h&&h.t<150)hits++;if(a===0)near=h;}
   const open=Math.round((1-hits/tot)*100),Nn=enu(0,1,0),Ee=enu(1,0,0);
   const dirn=azName((deg(Math.atan2(v.nw[0]*Ee[0]+v.nw[1]*Ee[2],v.nw[0]*Nn[0]+v.nw[1]*Nn[2]))+360)%360);
-  $('viewInfo').innerHTML=`<b>${t('vi_head',esc(b.name),v.floor,b.type==='own'&&v.slots.length>1?' · '+t('view_unit',esc(unitLabel(v.slots[v.unit].label))):'',dirn)}</b><br>`+
+  $('viewInfo').innerHTML=`<b>${t('vi_head',esc(b.name),v.floor+flOff(b),b.type==='own'&&v.slots.length>1?' · '+t('view_unit',esc(unitLabel(v.slots[v.unit].label))):'',dirn)}</b><br>`+
     (near?t('vi_front',near.t.toFixed(0),esc(near.o.name),near.o.floors,(near.o.fh*near.o.floors).toFixed(0)):t('vi_clear'))+`<br>${t('vi_open',open)}<br><span style="color:#6b7380;font-size:12.5px">${t('vi_drag')}</span>`;
 }
 function placeView(){const v=VIEW;v.eye=slotPoint(v.b,v.slots[v.unit],v.floor-1,0.6,1.5);viewInfo();redraw();}
@@ -1983,7 +1988,7 @@ function hexRGB(h){const v=hexToInt(h);return [(v>>16&255)/255,(v>>8&255)/255,(v
 function facadeColor(b,f,k){const F=b.facade||S.facade||{base:'#f2f2ee',stripes:[]};let col=F.base||'#f2f2ee';const sl=_curSlots&&_curSlots[k];
   if(sl&&Array.isArray(F.stripes)){const u=(sl.cx+b.w/2)/b.w,half=sl.hx/b.w;for(const s of F.stripes){if(!s||!s.color)continue;const w=(s.width||0.06)/2;if((s.at||[]).some(a=>Math.abs(a-u)<=w+half*0.5)){col=s.color;break;}}}
   if(F.crown&&F.crown.color&&f>b.floors-(F.crown.floors||2))col=F.crown.color;
-  if(F.bandEvery&&F.band&&f%F.bandEvery===0)col=F.band;
+  if(F.bandEvery&&F.band&&(f+flOff(b))%F.bandEvery===0)col=F.band;
   const c=hexRGB(col);return [c[0],c[1],c[2],1];}
 function podColor(b){const F=S.facade||{};const c=hexRGB(b&&b.shop?(F.shops||'#e9dcc4'):(F.podium||'#9aa3ab'));return [c[0],c[1],c[2],1];}
 
@@ -3802,7 +3807,7 @@ function fmTex(s){if(FMT.has(s))return FMT.get(s);const c=document.createElement
   const o={tx:texFrom(c),a:160/96};FMT.set(s,o);return o;}
 function fmBuildB(b){const old=FMM.get(b.id);if(old)old.forEach(o=>freeMesh(o.m));FMM.delete(b.id);
   const M=S.flMark||{on:true,every:10};if(M.on===false||b.type!=='own'||S.flMarks===false)return;const EV=fmEvery(),out=[];
-  for(let f=EV;f<b.floors;f+=EV){const s=String(f),T=fmTex(s),h=b.fh*0.82,w=h*T.a*(s.length>2?1:0.8),y=(b.y0||0)+b.fh*(f-0.5),arr=[],r=rad(b.rot||0);
+  const OF=flOff(b);for(let f=EV-(OF%EV);f<b.floors;f+=EV){if(f<1)continue;const s=String(f+OF),T=fmTex(s),h=b.fh*0.82,w=h*T.a*(s.length>2?1:0.8),y=(b.y0||0)+b.fh*(f-0.5),arr=[],r=rad(b.rot||0);
     [[0,1,b.d/2],[0,-1,b.d/2],[1,0,b.w/2],[-1,0,b.w/2]].forEach(([nx,nz,dd])=>{const off=dd+0.12,ln=[nx*off,nz*off],rt=[nz,-nx];
       const P=(su,sv)=>{const lx=ln[0]+rt[0]*su*w/2,lz=ln[1]+rt[1]*su*w/2,q=rotY(lx,lz,r);return [b.x+q[0],y+sv*h/2,b.z+q[1]];};const n=rotY(nx,nz,r);
       quad(arr,P(-1,1),P(-1,-1),P(1,-1),P(1,1),[n[0],0,n[1]],[1,1,1,1],[[0,0],[0,1],[1,1],[1,0]]);});
@@ -4236,9 +4241,9 @@ function vaClose(){VA.on=false;const el=$('va');if(el)el.classList.remove('show'
 function vaRender(){const el=$('va'),b=VA.b,own=vaOwn(),sl=vaSlots(b),T=vaTargets();const esriOk=S.imgSrc==='esri';
   el.innerHTML=`<div class="vah"><b>🪟 景观分析</b><button id="vaMin">－</button><button id="vaX">✕</button></div><div class="vab">
    ${esriOk?'':'<p class="vaw">⚠ 底图不是「在线卫星图」，楼盘的经纬度可能不准，方向和距离会错。到「底图 → 🛰 在线卫星图」铺一次会最准。</p>'}
-   <div class="var"><label>楼</label><select id="vaB">${own.map(o=>`<option value="${o.id}"${o===b?' selected':''}>${esc(o.name)}（${o.floors}F）</option>`).join('')}</select>
+   <div class="var"><label>楼</label><select id="vaB">${own.map(o=>`<option value="${o.id}"${o===b?' selected':''}>${esc(o.name)}（${flTop(o)}F）</option>`).join('')}</select>
    <label>单位</label><select id="vaU">${sl.map(o=>{const n=slotNormal(b,o.s),Nn=enu(0,1,0),Ee=enu(1,0,0);const az=(deg(Math.atan2(n[0]*Ee[0]+n[1]*Ee[2],n[0]*Nn[0]+n[1]*Nn[2]))+360)%360;return `<option value="${o.i}"${o.i===VA.unit?' selected':''}>${esc(unitLabel(o.s.label)||'单位')} · 朝${azName(az)}</option>`;}).join('')}</select></div>
-   <div class="var"><label>楼层</label><input type="range" id="vaF" min="1" max="${b.floors}" step="1" value="${VA.floor}"><b id="vaFV">${VA.floor}F</b></div>
+   <div class="var"><label>楼层</label><input type="range" id="vaF" min="1" max="${b.floors}" step="1" value="${VA.floor}"><b id="vaFV">${VA.floor+flOff(b)}F</b></div>
    <div class="var"><button class="pri" id="vaGo">👁 进去窗口看</button><button id="vaAll">🔭 整栋全部单位</button></div>
    <div id="vaRes"></div>
    <details class="vad"><summary>🏙 周边高楼（会挡视线的）· 现在 ${S.buildings.filter(x=>x.ctx).length} 栋自动 + ${S.buildings.filter(x=>x.type==='nb'&&!x.ctx).length} 栋你画的</summary>
@@ -4252,7 +4257,7 @@ function vaRender(){const el=$('va'),b=VA.b,own=vaOwn(),sl=vaSlots(b),T=vaTarget
   $('vaX').onclick=vaClose;$('vaMin').onclick=()=>{el.classList.toggle('min');$('vaMin').textContent=el.classList.contains('min')?'＋':'－';};
   $('vaB').onchange=e=>{VA.b=bById(+e.target.value);const s=vaSlots(VA.b);VA.unit=s[0]?s[0].i:0;VA.floor=Math.min(VA.floor,VA.b.floors);vaRender();vaRun();if(VIEW)vaGoView();};
   $('vaU').onchange=e=>{VA.unit=+e.target.value;vaRun();if(VIEW)vaGoView();};
-  $('vaF').oninput=e=>{VA.floor=+e.target.value;$('vaFV').textContent=VA.floor+'F';vaRun(true);if(VIEW){VIEW.floor=VA.floor;placeView();}};
+  $('vaF').oninput=e=>{VA.floor=+e.target.value;$('vaFV').textContent=(VA.floor+flOff(VA.b))+'F';vaRun(true);if(VIEW){VIEW.floor=VA.floor;placeView();}};
   $('vaF').onchange=()=>vaRun();
   $('vaGo').onclick=()=>{if(VIEW){exitView();$('vaGo').textContent='👁 进去窗口看';return;}vaGoView();};
   $('vaAll').onclick=vaAllUnits;$('vaCL').onclick=vaCtxLoad;$('vaCC').onclick=vaCtxClear;
@@ -4266,11 +4271,11 @@ function vaGoView(){enterView(VA.b,VA.floor,VA.unit);const g=$('vaGo');if(g)g.te
 const VAS={ok:['✅','看得到','#047857'],part:['🟡','看到','#b45309'],no:['❌','被挡','#b91c1c'],back:['↩','这个单位朝向看不到','#6b7280']};
 function vaRun(quick){if(!VA.on)return;const b=VA.b,T=vaTargets().filter(x=>x.on);VA.res=T.map(t=>({t,r:vaCheck(b,VA.unit,VA.floor,t)}));
   const el=$('vaRes');if(el){const row=({t,r})=>{const s=VAS[r.st];let txt=r.st==='ok'?'看得到':r.st==='part'?'看到'+r.part+(r.blk?'（下面被 '+esc(r.blk.name)+' 挡）':''):r.st==='no'?'被 <b>'+esc(r.blk?r.blk.name:'楼')+'</b> 挡住':s[1];
-      let rg='';if(!quick){const R=vaRange(vaScan(b,VA.unit,t)).filter(x=>x.st!=='back');const okR=R.filter(x=>x.st==='ok');
-        if(R.length&&okR.length&&okR.length<R.length||R.some(x=>x.st!=='ok')&&okR.length)rg='<br><small>'+R.map(x=>`${x.a===x.b?x.a:x.a+'–'+x.b}F ${VAS[x.st][0]}`).join(' · ')+'</small>';
+      let rg='';const OF=flOff(b);if(!quick){const R=vaRange(vaScan(b,VA.unit,t)).filter(x=>x.st!=='back');const okR=R.filter(x=>x.st==='ok');
+        if(R.length&&okR.length&&okR.length<R.length||R.some(x=>x.st!=='ok')&&okR.length)rg='<br><small>'+R.map(x=>`${x.a===x.b?x.a+OF:(x.a+OF)+'–'+(x.b+OF)}F ${VAS[x.st][0]}`).join(' · ')+'</small>';
         else if(R.length&&!okR.length&&R.every(x=>x.st==='no'))rg='<br><small>这个单位每一层都被挡</small>';else if(okR.length&&okR.length===R.length)rg='<br><small>每一层都看得到</small>';}
       return `<div class="vrw"><span>${s[0]}</span><div><b>${esc(t.n)}</b> <small>${(t.dist/1000).toFixed(1)} km · ${azName(t.az)}</small><br><span style="color:${s[2]}">${txt}</span>${rg}</div></div>`;};
-    el.innerHTML=`<p class="vasum">${esc(b.name)} · ${VA.floor}F · ${esc(unitLabel((slotsOf(b)[VA.unit]||{}).label)||'')}</p>`+(VA.res.length?VA.res.map(row).join(''):'<p class="hint">20 公里内没有选地标，到下面「🎯 要看的地标」加。</p>');}
+    el.innerHTML=`<p class="vasum">${esc(b.name)} · ${VA.floor+flOff(b)}F · ${esc(unitLabel((slotsOf(b)[VA.unit]||{}).label)||'')}</p>`+(VA.res.length?VA.res.map(row).join(''):'<p class="hint">20 公里内没有选地标，到下面「🎯 要看的地标」加。</p>');}
   vaLines();redraw();}
 /* 全景模式画视线：绿 = 看得到，红 = 到挡住的地方为止 */
 function vaLines(clear){freeMesh(VA.lines.ok);freeMesh(VA.lines.no);VA.lines={ok:null,no:null};if(clear||!VA.on||!VA.res.length)return;
@@ -4287,10 +4292,10 @@ function vaPlace(){const L=$('vaL');if(!L)return;if(!VA.on){if(L.innerHTML)L.inn
   const h=html.join('');if(L._h!==h){L.innerHTML=h;L._h=h;}}
 /* 整栋：每个单位、每个地标，几楼以上看得到 */
 function vaAllUnits(){const b=VA.b,T=vaTargets().filter(x=>x.on),sl=vaSlots(b);
-  const cell=(o,t)=>{const R=vaRange(vaScan(b,o.i,t));if(R.every(x=>x.st==='back'))return '<td class="g">↩</td>';if(R.every(x=>x.st==='ok'))return '<td class="y">全部 ✅</td>';
-    const first=R.find(x=>x.st==='ok');if(first&&R.filter(x=>x.st==='ok').length===1&&first.b===b.floors)return `<td class="y">${first.a}F 以上 ✅</td>`;
-    if(!R.some(x=>x.st==='ok'||x.st==='part'))return '<td class="n">❌</td>';return '<td class="p">'+R.filter(x=>x.st==='ok'||x.st==='part').map(x=>`${x.a}–${x.b}F`).join(', ')+'</td>';};
-  const el=$('vaRes');el.innerHTML=`<p class="vasum">${esc(b.name)} 整栋（${b.floors} 层）</p><div style="overflow-x:auto"><table class="vtb"><tr><th>单位</th>${T.map(t=>`<th>${esc(t.n.split(' ')[0])}</th>`).join('')}</tr>
+  const OF=flOff(b);const cell=(o,t)=>{const R=vaRange(vaScan(b,o.i,t));if(R.every(x=>x.st==='back'))return '<td class="g">↩</td>';if(R.every(x=>x.st==='ok'))return '<td class="y">全部 ✅</td>';
+    const first=R.find(x=>x.st==='ok');if(first&&R.filter(x=>x.st==='ok').length===1&&first.b===b.floors)return `<td class="y">${first.a+OF}F 以上 ✅</td>`;
+    if(!R.some(x=>x.st==='ok'||x.st==='part'))return '<td class="n">❌</td>';return '<td class="p">'+R.filter(x=>x.st==='ok'||x.st==='part').map(x=>`${x.a+OF}–${x.b+OF}F`).join(', ')+'</td>';};
+  const el=$('vaRes');el.innerHTML=`<p class="vasum">${esc(b.name)} 整栋（住宅 ${OF+1}–${flTop(b)} 楼）</p><div style="overflow-x:auto"><table class="vtb"><tr><th>单位</th>${T.map(t=>`<th>${esc(t.n.split(' ')[0])}</th>`).join('')}</tr>
     ${sl.map(o=>`<tr><td><b>${esc(unitLabel(o.s.label)||'单位')}</b></td>${T.map(t=>cell(o,t)).join('')}</tr>`).join('')}</table></div>
     <p class="hint">✅ 看得到 · ❌ 每层都被挡 · ↩ 这个单位朝向看不到 · 写几楼到几楼 = 那几层看得到。只算你画的楼和周边高楼，没有算山和树。</p><div class="var"><button id="vaBack">⬅ 回到单个单位</button></div>`;
   $('vaBack').onclick=()=>vaRun();}
@@ -4663,7 +4668,7 @@ function showConflict(d){CL.conflict=d;clearTimeout(CL.T);let m=$('syncM');if(!m
   }catch(e){clSet('err',(e&&(e.code||e.message))||'error');}})();
 if(P.splash)showSplash();
 
-window.__app={S:()=>S,addB:o=>addB(o),rebuild:()=>{rebuildAll();syncLabels();redraw();},hd:()=>({hdW:S.hdW,px:SC.groundPx,baseW:S.baseW,hd:!!SC.hd,tex:!!SC.hdTex}),colorsChanged,toScreen:(x,z)=>{computeCam();return proj([x,0,z]);},S:()=>S,R:()=>R,cam,tap,select,setMode,setLang,startTool,startRoad,finishRoad,openReport,enterView,exitView,startPres,applyScale,bById,undo,toolPts:()=>toolPts,sunAt,showSplash,hideSplash,P:()=>P,CL,curScene,applyPlanAI,polyToParts,cvTrace,runKeyPlanCV,applyKeyPlanCV,startPaint,paintAt,startPlace,PLACE:()=>PLACE,renderAI,importBlocksOnly};
+window.__app={fm:id=>(FMM.get(id)||[]).map(o=>o.f),S:()=>S,addB:o=>addB(o),rebuild:()=>{rebuildAll();syncLabels();redraw();},hd:()=>({hdW:S.hdW,px:SC.groundPx,baseW:S.baseW,hd:!!SC.hd,tex:!!SC.hdTex}),colorsChanged,toScreen:(x,z)=>{computeCam();return proj([x,0,z]);},S:()=>S,R:()=>R,cam,tap,select,setMode,setLang,startTool,startRoad,finishRoad,openReport,enterView,exitView,startPres,applyScale,bById,undo,toolPts:()=>toolPts,sunAt,showSplash,hideSplash,P:()=>P,CL,curScene,applyPlanAI,polyToParts,cvTrace,runKeyPlanCV,applyKeyPlanCV,startPaint,paintAt,startPlace,PLACE:()=>PLACE,renderAI,importBlocksOnly};
 applyStatic();resize();buildGround();rebuildAll();updateSun();markChip();setMode(S.mode,true);
 try{notesBuild();notesSync();projName();}catch(e){}
 requestAnimationFrame(loop);
