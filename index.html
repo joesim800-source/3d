@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08d';
+const P3V='2026-12-08e';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08D';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08E';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -813,8 +813,9 @@ let HDBUSY=false;
 function hdKey(){return KEYIMG+'-hd';}
 function hdMpp(){return 156543.03392*Math.cos((S.lat||3)*Math.PI/180)/Math.pow(2,19);}
 /* 只有在线卫星图（esri）、而且整张图比 0.45 米/像素还粗的时候，才需要加高清块 */
-function hdNeed(){if(!IMG||S.imgSrc!=='esri'||!S.lat||!S.lon||!S.baseW)return false;const px=SC.groundPx||S.hdSrcPx||2048;return S.baseW/px>0.45;}
+function hdNeed(){if(!S.hdOn)return false;if(!IMG||S.imgSrc!=='esri'||!S.lat||!S.lon||!S.baseW)return false;const px=SC.groundPx||S.hdSrcPx||2048;return S.baseW/px>0.45;}
 async function hdGround(){freeMesh(SC.hd);SC.hd=null;if(SC.hdTex){gl.deleteTexture(SC.hdTex);SC.hdTex=null;}
+  if(!S.hdOn){try{if(localStorage.getItem(hdKey()))localStorage.removeItem(hdKey());}catch(e){}}
   if(!hdNeed()||S.hdOff)return;try{if(window.KV&&KV.ready)await KV.ready;}catch(e){}
   let data=null;try{data=localStorage.getItem(hdKey());}catch(e){}
   const W=S.hdW||0;if(data&&W&&S.hdV===3){hdMesh(data,W);return;}if(S.hdNone)return;
@@ -2356,7 +2357,8 @@ const IN_CLAUDE=(()=>{try{return /claude(usercontent)?\.(ai|com)$/i.test(locatio
 let satRange=+(localStorage.getItem('prop3d-satr')||600)||600;
 function satHTML(){return `<div class="sec"><b>${t('st_sec')}</b>${IN_CLAUDE?`<p class="hint" style="color:#b45309">${t('st_link')}</p>`:''}
   <div class="row"><input type="text" id="stQ" placeholder="${t('st_ph')}" style="flex:1" value="${esc(S.satQ||'')}"></div>
-  <div class="row"><label>${t('st_rng')}</label><select id="stR">${[300,600,1000,1500,2000,2500,3000,4000,5000,8000,10000].map(v=>`<option value="${v}"${v===satRange?' selected':''}>${v>=1000?v/1000+' km':v+' m'}</option>`).join('')}</select><button class="pri" id="stGo">${t('st_go')}</button></div><div class="hint" style="margin:0 0 6px">${t('st_rh')}</div>
+  <div class="row"><label>${t('st_rng')}</label><select id="stR">${[300,600,1000,1500,2000,2500,3000,4000,5000,8000,10000].map(v=>`<option value="${v}"${v===satRange?' selected':''}>${v>=1000?v/1000+' km':v+' m'}</option>`).join('')}</select><button class="pri" id="stGo">${t('st_go')}</button></div>
+  <div class="row"><label style="flex:1">楼盘附近加一块更清楚的卫星图（试用，有些地方会变白 / 变黑，默认关）</label><input type="checkbox" id="stHd"${S.hdOn?' checked':''}></div><div class="hint" style="margin:0 0 6px">${t('st_rh')}</div>
   <p class="hint">${t('st_h')}</p><p class="hint" style="font-size:11px">${t('st_attr')}</p></div>`;}
 function parseLatLon(q){q=String(q||'').trim();let m=q.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||q.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||q.match(/(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{2,3}\.\d+)/);
   if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=85&&Math.abs(lo)<=180)return [la,lo];}return null;}
@@ -2386,6 +2388,7 @@ async function loadSatellite(zCap){const q=$('stQ').value.trim();satRange=Math.m
   save();buildGround();rebuildAll();buildOverlay();updateSun();topView();renderPanel();toast(t('st_ok',Math.round(S.baseW)));satAttr();}
 function satAttr(){let e=$('satAttr');if(!e){e=document.createElement('div');e.id='satAttr';document.body.appendChild(e);}e.textContent=t('st_attr');e.style.display=(IMG&&S.imgSrc==='esri')?'':'none';}
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id==='stGo')loadSatellite();});
+panel.addEventListener('change',e=>{if(e.target.id==='stHd'){S.hdOn=e.target.checked;S.hdNone=false;S.hdW=0;save();hdGround();redraw();toast(S.hdOn?'已打开：正在下载楼盘附近的高清卫星图':'已关掉楼盘附近的高清卫星图');}});
 setTimeout(satAttr,300);
 /* ======================= 视角球：拉着转左右、上下看 ======================= */
 (function(){const ball=$('orbBall'),knob=$('orbKnob'),orb=$('orb');let st=null,raf=0;
@@ -3823,17 +3826,26 @@ function fmTexU(s){const k='u:'+s;if(FMT.has(k))return FMT.get(k);const c=docume
   const o={tx:texFrom(c),a:c.width/c.height};FMT.set(k,o);return o;}
 function fmUnitB(b){const old=FMU.get(b.id);if(old)old.forEach(o=>freeMesh(o.m));FMU.delete(b.id);
   if(b.type!=='own'||S.unitNo===false||!Array.isArray(b.cells)||!b.cells.length)return;
-  const allR=b.cells.flatMap(c=>c.rs&&c.rs.length?c.rs:[c]),inP=(x,z)=>allR.some(q=>x>q.x0-1e-4&&x<q.x1+1e-4&&z>q.z0-1e-4&&z<q.z1+1e-4);
   const W=b.w,D=b.d,rr=rad(b.rot||0),yTop=(b.y0||0)+b.fh*b.floors,out=[];
-  b.cells.forEach(cl=>{if(cl.core||cl.cor)return;const lab=String(cl.label||'').trim();if(!lab)return;const rs=cl.rs&&cl.rs.length?cl.rs:[cl];const T=fmTexU(lab),edges=[];
-    rs.forEach(r=>{const e=0.004;[['x0',-1,0],['x1',1,0],['z0',0,-1],['z1',0,1]].forEach(([k,nx,nz])=>{let cx,cz,len;
-      if(nx){cx=r[k];cz=(r.z0+r.z1)/2;len=(r.z1-r.z0)*D;}else{cz=r[k];cx=(r.x0+r.x1)/2;len=(r.x1-r.x0)*W;}
-      if(len<1)return;if(inP(cx+nx*e,cz+nz*e))return;edges.push({cx:cx*W,cz:cz*D,nx,nz,len});});});
-    if(!edges.length)return;const best={};edges.forEach(e=>{const k=e.nx+','+e.nz;if(!best[k]||e.len>best[k].len)best[k]=e;});const use=Object.values(best).filter(e=>e.len>=2);
-    const arr=[];use.forEach(ed=>{let h=b.fh*0.48,w=h*T.a;if(w>ed.len*0.85){w=ed.len*0.85;h=w/T.a;}const off=0.14,rt=[ed.nz,-ed.nx],y=yTop-h/2-0.12;
-      const P=(su,sv)=>{const lx=ed.cx+ed.nx*off+rt[0]*su*w/2,lz=ed.cz+ed.nz*off+rt[1]*su*w/2,q=rotY(lx,lz,rr);return [b.x+q[0],y+sv*h/2,b.z+q[1]];};const n=rotY(ed.nx,ed.nz,rr);
+  /* 所有长方形（米）：细长条（阳台 / 晒衣 / 走廊边，窄过 2.6 米）不算一个单位的门面 */
+  const R=[];b.cells.forEach((cl,ci)=>{(cl.rs&&cl.rs.length?cl.rs:[cl]).forEach(r=>{const q={ci,x0:r.x0*W,x1:r.x1*W,z0:r.z0*D,z1:r.z1*D};q.thin=Math.min(q.x1-q.x0,q.z1-q.z0)<2.6;R.push(q);});});
+  const at=(x,z,skip)=>R.find(q=>q!==skip&&x>q.x0+1e-3&&x<q.x1-1e-3&&z>q.z0+1e-3&&z<q.z1-1e-3);
+  b.cells.forEach((cl,ci)=>{if(cl.core||cl.cor)return;const lab=String(cl.label||'').trim();if(!lab)return;
+    const mine=R.filter(q=>q.ci===ci);if(!mine.length)return;const M=mine.reduce((a,q)=>(q.x1-q.x0)*(q.z1-q.z0)>(a.x1-a.x0)*(a.z1-a.z0)?q:a);
+    const T=fmTexU(lab),arr=[],faces=[];
+    /* 门牌只放在这个单位「主体」那一块的外墙；外面如果隔着细长条（阳台），门牌放到阳台外面 */
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(([nx,nz])=>{const len=nx?M.z1-M.z0:M.x1-M.x0;if(len<2)return;
+      /* 沿着这面墙取 3 个点往外看：外面是空的（或只隔着别人的细阳台）才算外墙 */
+      const probe=f=>{let ex=nx<0?M.x0:nx>0?M.x1:M.x0+(M.x1-M.x0)*f,ez=nz<0?M.z0:nz>0?M.z1:M.z0+(M.z1-M.z0)*f;
+        for(let k=0;k<3;k++){const q=at(ex+nx*0.05,ez+nz*0.05,null);if(!q)return nx?ex:ez;const cq=b.cells[q.ci];if(!q.thin||!cq||cq.core||cq.cor)return null;
+          if(nx<0)ex=q.x0;else if(nx>0)ex=q.x1;else if(nz<0)ez=q.z0;else ez=q.z1;}return null;};
+      const pr=[0.27,0.5,0.73].map(probe).filter(v=>v!=null);const ok=pr.length>=2;
+      let ex=nx<0?Math.min(...pr):nx>0?Math.max(...pr):(M.x0+M.x1)/2,ez=nz<0?Math.min(...pr):nz>0?Math.max(...pr):(M.z0+M.z1)/2;
+      if(!ok)return;faces.push(nx+','+nz);
+      let h=b.fh*0.48,w=h*T.a;if(w>len*0.85){w=len*0.85;h=w/T.a;}const off=0.14,rt=[nz,-nx],y=yTop-h/2-0.12;
+      const cx=ex-W*0,cz=ez;const P=(su,sv)=>{const lx=cx+nx*off+rt[0]*su*w/2,lz=cz+nz*off+rt[1]*su*w/2,q=rotY(lx,lz,rr);return [b.x+q[0],y+sv*h/2,b.z+q[1]];};const n=rotY(nx,nz,rr);
       quad(arr,P(-1,1),P(-1,-1),P(1,-1),P(1,1),[n[0],0,n[1]],[1,1,1,1],[[0,0],[0,1],[1,1],[1,0]]);});
-    out.push({m:mesh(arr),tx:T.tx,lab,faces:use.map(e=>e.nx+','+e.nz)});});
+    if(arr.length)out.push({m:mesh(arr),tx:T.tx,lab,faces});});
   FMU.set(b.id,out);}
 window.__fmu=id=>(FMU.get(id)||[]).map(o=>o.lab+'@'+o.faces.join('|'));
 const _fmBuildB=fmBuildB;fmBuildB=function(b){_fmBuildB(b);try{fmUnitB(b);}catch(e){}};
