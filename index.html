@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08f';
+const P3V='2026-12-08g';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08F';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08G';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -3837,9 +3837,11 @@ function fmUnitB(b){const old=FMU.get(b.id);if(old)old.forEach(o=>freeMesh(o.m))
     /* 门牌只放在这个单位「主体」那一块的外墙；外面如果隔着细长条（阳台），门牌放到阳台外面 */
     [[-1,0],[1,0],[0,-1],[0,1]].forEach(([nx,nz])=>{const len=nx?M.z1-M.z0:M.x1-M.x0;if(len<2)return;
       /* 沿着这面墙取 3 个点往外看：外面是空的（或只隔着别人的细阳台）才算外墙 */
-      const probe=f=>{let ex=nx<0?M.x0:nx>0?M.x1:M.x0+(M.x1-M.x0)*f,ez=nz<0?M.z0:nz>0?M.z1:M.z0+(M.z1-M.z0)*f;
-        for(let k=0;k<3;k++){const q=at(ex+nx*0.05,ez+nz*0.05,null);if(!q)return nx?ex:ez;const cq=b.cells[q.ci];if(!q.thin||!cq||cq.core||cq.cor)return null;
-          if(nx<0)ex=q.x0;else if(nx>0)ex=q.x1;else if(nz<0)ez=q.z0;else ez=q.z1;}return null;};
+      const probe=f=>{const bx=nx<0?M.x0:nx>0?M.x1:M.x0+(M.x1-M.x0)*f,bz=nz<0?M.z0:nz>0?M.z1:M.z0+(M.z1-M.z0)*f;let far=nx?bx:bz;
+        /* 往外一路看 9 米：只隔着窄条（阳台、晒衣，可以好几层）或空隙就算外墙；碰到别的单位主体 / 电梯 / 走廊就是里面 */
+        for(let d=0.05;d<9;d+=0.1){const x=bx+nx*d,z=bz+nz*d,q=at(x,z,null);if(!q)continue;if(q.ci===ci&&!q.thin)continue;const cq=b.cells[q.ci];if(!q.thin||!cq||cq.core||cq.cor)return null;
+          const fe=nx<0?q.x0:nx>0?q.x1:nz<0?q.z0:q.z1;far=nx<0||nz<0?Math.min(far,fe):Math.max(far,fe);}
+        return far;};
       const pr=[0.27,0.5,0.73].map(probe).filter(v=>v!=null);const ok=pr.length>=2;
       let ex=nx<0?Math.min(...pr):nx>0?Math.max(...pr):(M.x0+M.x1)/2,ez=nz<0?Math.min(...pr):nz>0?Math.max(...pr):(M.z0+M.z1)/2;
       if(!ok)return;faces.push(nx+','+nz);
