@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08h';
+const P3V='2026-12-08i';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -346,7 +346,7 @@ const P3V='2026-12-08h';
 /* 大的资料（底图、平面图、画图稿）存到 IndexedDB；项目本身同时多存一份到 IndexedDB，
    localStorage 来不及写好（App 被关掉、空间满）时，开的时候用较新的那份 */
 (function(){try{const LS=window.localStorage;if(!LS||!window.indexedDB)return;
-const BIG=k=>typeof k==='string'&&/^loupan-my-v1-img|^prop3d-plan$|^prop3d-plans$|^prop3d-dwdraft|^prop3d-extra$|^prop3d-units$/.test(k);
+const BIG=k=>typeof k==='string'&&/^loupan-my-v1-img|^prop3d-plan$|^prop3d-plans$|^prop3d-dwdraft|^prop3d-extra$|^prop3d-units$|^loupan-my-v1-rm/.test(k);
 const SK=k=>typeof k==='string'&&/^loupan-my-v1(:|$)|^prop3d-projects$|^prop3d-cur$/.test(k);
 const P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,kf=P.key;const MEM=new Map(),BOOT=new Map();let db=null;const q=[];
 for(let i=LS.length-1;i>=0;i--){const k=kf.call(LS,i);if(BIG(k))MEM.set(k,g.call(LS,k));else if(SK(k))BOOT.set(k,{v:g.call(LS,k),t:+(g.call(LS,'kvt:'+k)||0)});}
@@ -777,7 +777,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08H';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08I';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -1304,7 +1304,7 @@ function panelBody(){
   if(panelMode==='menu'){const B=(id,lab,cls)=>`<button data-px="${id}" class="${cls||''}">${lab}</button>`;
     return `<h3><span>${t('menu_title')} <small style="font-size:12px;color:#1e6b57;font-weight:600">${APP_VER}</small></span><button id="pClose">${t('close')}</button></h3>
     <button data-px="xProj" class="go" style="width:100%;margin-bottom:10px;text-align:left;font-size:15px">📁 ${esc(curProj().name)} ▸</button>
-    <div class="mbig">${B('bAI','🤖 '+t('b_ai'),'ai')}${B('xDraw',t('dw_menu'))}${B('xPlans',t('pn_menu'))}${B('xItems','🌴 '+t('it_menu'))}${B('xPlace','📍 '+t('pl_title'))}${B('xSlots',t('sl_menu'))}${B('xPaint','🎨 '+t('pt_title'))}${B('bSet','🗺️ '+t('mn_base'))}${B('xNote',t('nt_menu'))}${B('xDrive',t('dv_menu'))}${B('xTx','💰 '+t('tx_menu'))}${B('xVA','🪟 景观分析')}${B('xU3','🏠 三维户型')}${B('xMrt',t('mrt_menu'))}${B('bPres','🎬 '+t('b_pres'))}</div>
+    <div class="mbig">${B('bAI','🤖 '+t('b_ai'),'ai')}${B('xDraw',t('dw_menu'))}${B('xPlans',t('pn_menu'))}${B('xItems','🌴 '+t('it_menu'))}${B('xPlace','📍 '+t('pl_title'))}${B('xSlots',t('sl_menu'))}${B('xPaint','🎨 '+t('pt_title'))}${B('bSet','🗺️ '+t('mn_base'))}${B('xNote',t('nt_menu'))}${B('xDrive',t('dv_menu'))}${B('xTx','💰 '+t('tx_menu'))}${B('xRM','🗺 区域大地图')}${B('xVA','🪟 景观分析')}${B('xU3','🏠 三维户型')}${B('xMrt',t('mrt_menu'))}${B('bPres','🎬 '+t('b_pres'))}</div>
     <div class="mview">${B('bTop',t('b_top'))}${B('b3d','3D')}${B('bView',t('b_view'))}${B('bPres',t('b_pres'))}</div>
     <details class="mmore"><summary>${t('mn_more')}</summary><div class="mgrid">${B('bGuide',t('b_guide'))}${B('bTrace',t('b_trace'))}${B('bAddOwn',t('b_addown'))}${B('bAddNb',t('b_addnb'))}${B('bAddRoad',t('b_addroad'))}${B('xRoads',t('rd_list'))}${B('xColors',t('c_title'))}${B('xSplash',t('sp_menu'))}${B('xKey',t('gk_menu'))}${B('bHelp',t('b_help'))}</div></details>`;}
   if(panelMode==='modes'){return `<h3><span>${t('modes_title')}</span><button id="pClose">${t('close')}</button></h3>`+
@@ -1404,7 +1404,7 @@ function closePanel(){if(panelMode==='trace'||panelMode==='scale'){tool=null;too
 panel.addEventListener('click',e=>{
   const tg=e.target.closest('button,.fl');if(!tg||tg.disabled)return;
   if(tg.id==='pMin'||tg.id==='pPeek'){panelHidden=true;renderPanel();return;}
-  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xVA'){closePanel();vaOpen();return;}if(id==='xU3'){closePanel();window.u3Open&&u3Open();return;}if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u+(u.includes('?')?'&':'?')+'t='+Date.now();return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
+  if(tg.dataset.px){const id=tg.dataset.px;if(id==='xRM'){closePanel();rmOpen();return;}if(id==='xVA'){closePanel();vaOpen();return;}if(id==='xU3'){closePanel();window.u3Open&&u3Open();return;}if(id==='xMrt'){/* 同一个画面打开，按「← 退出」就回来，不会把整个 app 关掉 */const u=/svjproperties\.win$/.test(location.hostname)?'mrt.html':'https://3d.svjproperties.win/mrt.html';try{typeof ddSave==='function'&&ddSave();}catch(e){}location.href=u+(u.includes('?')?'&':'?')+'t='+Date.now();return;}if(id==='xColors'){panelMode='colors';renderPanel();return;}if(id==='xRoads'){panelMode='road';renderPanel();return;}if(id==='xSplash'){panelMode='sp';renderPanel();return;}if(id==='xKey'){panelMode='gk';renderPanel();return;}if(id==='xProj'){panelMode='proj';renderPanel();return;}if(id==='xDraw'){closePanel();dwOpen();return;}if(id==='xPlans'){panelMode='plans';renderPanel();return;}if(id==='xItems'){endTools();ITEMS=ITEMS||{k:'tree',sz:1,rot:false,erase:false};panelMode='items';renderPanel();return;}if(id==='xNote'){setLayer('route',true);startNote();return;}if(id==='xTx'){setLayer('route');endTools();panelMode='tx';renderPanel();return;}if(id==='xDrive'){setLayer('route',true);startNote();NOTE.kind='route';NOTE.pts=[];notesBuild();renderPanel();return;}if(id==='xPaint'){startPaint();return;}if(id==='xPlace'){const ids=S.buildings.filter(b=>b.type!=='nb').map(b=>b.id);if(ids.length)startPlace(ids);else{panelMode=null;renderPanel();}return;}
     if(id==='bSet'){panelMode='s';renderPanel();return;}if(id==='bGuide'){panelMode='guide';renderPanel();return;}
     if(['bTop','b3d','bHelp','bAI','bPres'].includes(id)){panelMode=null;renderPanel();}$(id).click();return;}
   if(tg.dataset.mode){setMode(tg.dataset.mode);panelMode=null;renderPanel();return;}
@@ -4315,6 +4315,179 @@ function vaAllUnits(){const b=VA.b,T=vaTargets().filter(x=>x.on),sl=vaSlots(b);
 #vaL .val small{display:block;color:#475569;font-size:11.5px}
 body.present #va,body.present #vaL{display:none!important}`;document.head.appendChild(st);})();
 {const _pl=placeLabels;placeLabels=function(){_pl();try{vaPlace();}catch(e){window.__vaErr=String(e);}};}
+
+/* ======================= 🗺 区域大地图：自动把周边每块地按用途上色 + 立牌标签 + 3D 楼（两种样子：平面规划 / 立体城市） ======================= */
+const RM_CAT={res:['住宅','#facc15'],com:['商业 / 商场','#ef4444'],ind:['工业 / 厂房','#8b5cf6'],edu:['学校','#3b82f6'],hos:['医院 / 诊所','#ec4899'],
+  park:['公园 / 绿地','#22c55e'],sport:['体育 / 休闲','#84cc16'],water:['湖 / 河','#14b8a6'],gov:['政府 / 宗教','#f97316'],vac:['空地 / 在建','#a8a29e'],sta:['火车站','#06b6d4']};
+const RM_ORD=['water','park','sport','res','vac','ind','com','gov','edu','hos','sta'];
+let RM={on:false,d:null,ms:null,busy:false,mode:null,sel:null};
+function rmKey(){return PK('loupan-my-v1-rm');}
+async function rmLoad(){try{if(window.KV&&KV.ready)await KV.ready;}catch(e){}try{RM.d=JSON.parse(localStorage.getItem(rmKey())||'null');}catch(e){RM.d=null;}}
+function rmSave(){try{localStorage.setItem(rmKey(),JSON.stringify(RM.d));}catch(e){toast('储存失败：'+(e.message||e));}}
+const rmEN=(lat,lon)=>[(lon-S.lon)*111320*Math.cos(rad(S.lat)),(lat-S.lat)*110574];
+const rmXZ=(E,N)=>{const p=enu(E,N,0);return [p[0],p[2]];};
+function rmCatOf(t){const L=t.landuse,A=t.amenity,Le=t.leisure,Na=t.natural,Sh=t.shop;
+  if(/^(school|college|university|kindergarten)$/.test(A)||L==='education')return 'edu';if(/^(hospital|clinic)$/.test(A))return 'hos';
+  if(t.railway==='station'||t.public_transport==='station')return 'sta';if(/^(mall|department_store)$/.test(Sh)||A==='marketplace')return 'com';
+  if(/^(golf_course|sports_centre|stadium|pitch)$/.test(Le))return 'sport';if(/^(park|garden|nature_reserve)$/.test(Le))return 'park';
+  if(/^(water|wetland)$/.test(Na)||/^(reservoir|basin)$/.test(L))return 'water';if(/^(wood|scrub)$/.test(Na))return 'park';
+  if(/^(place_of_worship|townhall|police|fire_station)$/.test(A)||/^(cemetery|religious|military)$/.test(L))return 'gov';
+  if(L==='residential')return 'res';if(/^(commercial|retail)$/.test(L))return 'com';if(L==='industrial')return 'ind';
+  if(/^(construction|brownfield|greenfield)$/.test(L))return 'vac';if(/^(grass|recreation_ground|village_green|meadow|forest|orchard)$/.test(L))return 'park';return null;}
+/* 把关系（relation）的外圈接成一圈一圈 */
+function rmRings(e){if(e.type==='way'){const g=e.geometry||[];return g.length>3?[g]:[];}
+  const segs=(e.members||[]).filter(m=>m.type==='way'&&m.role!=='inner'&&m.geometry&&m.geometry.length>1).map(m=>m.geometry.slice());const out=[];
+  const same=(a,b)=>Math.abs(a.lat-b.lat)<1e-7&&Math.abs(a.lon-b.lon)<1e-7;
+  while(segs.length){let r=segs.shift();for(let guard=0;guard<500&&!same(r[0],r[r.length-1]);guard++){const i=segs.findIndex(s=>same(s[0],r[r.length-1])||same(s[s.length-1],r[r.length-1]));if(i<0)break;let s=segs.splice(i,1)[0];if(!same(s[0],r[r.length-1]))s=s.reverse();r=r.concat(s.slice(1));}
+    if(r.length>3)out.push(r);}return out;}
+function rmSimp(P,tol){if(P.length<5)return P;const sq=(p,a,b)=>{let x=a[0],y=a[1],dx=b[0]-x,dy=b[1]-y;if(dx||dy){const t=((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy);if(t>1){x=b[0];y=b[1];}else if(t>0){x+=dx*t;y+=dy*t;}}dx=p[0]-x;dy=p[1]-y;return dx*dx+dy*dy;};
+  const keep=new Uint8Array(P.length);keep[0]=keep[P.length-1]=1;const st=[[0,P.length-1]];const t2=tol*tol;
+  while(st.length){const [a,b]=st.pop();let m=0,mi=-1;for(let i=a+1;i<b;i++){const d=sq(P[i],P[a],P[b]);if(d>m){m=d;mi=i;}}if(m>t2){keep[mi]=1;st.push([a,mi],[mi,b]);}}return P.filter((_,i)=>keep[i]);}
+function rmArea(P){let a=0;for(let i=0,j=P.length-1;i<P.length;j=i++)a+=(P[j][0]+P[i][0])*(P[j][1]-P[i][1]);return a/2;}
+function rmIn(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+/* 耳切法把多边形切成三角形 */
+function rmTri(P){const n=P.length;if(n<3)return [];let V=[...Array(n).keys()];if(rmArea(P)<0)V.reverse();const out=[];let guard=0;
+  const cr=(a,b,c)=>(P[b][0]-P[a][0])*(P[c][1]-P[a][1])-(P[b][1]-P[a][1])*(P[c][0]-P[a][0]);
+  const inT=(p,a,b,c)=>{const d1=(P[b][0]-P[a][0])*(p[1]-P[a][1])-(P[b][1]-P[a][1])*(p[0]-P[a][0]),d2=(P[c][0]-P[b][0])*(p[1]-P[b][1])-(P[c][1]-P[b][1])*(p[0]-P[b][0]),d3=(P[a][0]-P[c][0])*(p[1]-P[c][1])-(P[a][1]-P[c][1])*(p[0]-P[c][0]);return d1>=0&&d2>=0&&d3>=0;};
+  while(V.length>3&&guard++<n*n){let cut=false;for(let i=0;i<V.length;i++){const a=V[(i+V.length-1)%V.length],b=V[i],c=V[(i+1)%V.length];if(cr(a,b,c)<=1e-9)continue;
+      let ok=true;for(const k of V){if(k===a||k===b||k===c)continue;if(inT(P[k],a,b,c)){ok=false;break;}}if(!ok)continue;out.push([a,b,c]);V.splice(i,1);cut=true;break;}
+    if(!cut){/* 怪形状：剩下的用扇形补 */for(let i=1;i<V.length-1;i++)out.push([V[0],V[i],V[i+1]]);V=[];break;}}
+  if(V.length===3)out.push([V[0],V[1],V[2]]);return out;}
+async function rmOverpass(q){if(typeof vaOverpass==='function')return vaOverpass(q);throw new Error('no overpass');}
+async function rmFetch(){if(!S.lat||!S.lon){toast('先在「底图 → 🛰 在线卫星图」铺好楼盘位置');return;}const R=RM.r||2000,ll=S.lat.toFixed(5)+','+S.lon.toFixed(5),A=`(around:${R},${ll})`;
+  RM.busy=true;rmStatus('正在从 OpenStreetMap 拿周边 '+(R/1000)+' 公里的地块资料…（10–40 秒）');
+  try{const j=await rmOverpass(`[out:json][timeout:45];(way["landuse"]${A};relation["landuse"]["type"="multipolygon"]${A};way["amenity"~"^(school|college|university|kindergarten|hospital|clinic|place_of_worship|townhall|police|marketplace)$"]${A};way["leisure"~"^(park|garden|golf_course|sports_centre|stadium|nature_reserve)$"]${A};relation["leisure"="park"]${A};way["natural"~"^(water|wood|wetland)$"]${A};relation["natural"="water"]${A};way["shop"~"^(mall|department_store)$"]${A};node["amenity"~"^(school|college|university|hospital|clinic)$"]["name"]${A};node["railway"="station"]${A};node["public_transport"="station"]["name"]${A};node["shop"="mall"]["name"]${A};way["building"]["name"]["building:levels"~"^([5-9]|[1-9][0-9])$"]${A};);out tags geom;`);
+    const zones=[],labels=[],seenL=new Set();let zid=0;
+    const addLab=(cat,name,E,N,pr)=>{if(!name)return;const k=cat+'|'+name;if(seenL.has(k))return;seenL.add(k);labels.push({id:'l'+(++zid),cat,name,E:+E.toFixed(1),N:+N.toFixed(1),d:Math.round(Math.hypot(E,N)),pr,src:'osm'});};
+    const PRI={sta:9,hos:8,edu:7,com:6,park:5,sport:4,res:3,gov:2,water:1,ind:2,vac:0};
+    for(const e of j.elements||[]){const t=e.tags||{};const nm=t.name||t['name:en']||t['name:ms']||'';
+      if(e.type==='node'){const c=rmCatOf(t)||'com';const [E,N]=rmEN(e.lat,e.lon);addLab(c,nm,E,N,PRI[c]||1);continue;}
+      if(t.building&&!t.landuse&&!t.amenity&&!t.leisure){const g=e.geometry||[];if(g.length<3)continue;let E=0,N=0;g.forEach(p=>{const q=rmEN(p.lat,p.lon);E+=q[0];N+=q[1];});addLab('res',nm,E/g.length,N/g.length,3);continue;}
+      const cat=rmCatOf(t);if(!cat)continue;
+      for(const ring of rmRings(e)){let P=ring.map(p=>rmEN(p.lat,p.lon));P=rmSimp(P,1.5);if(P.length>3&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<0.5)P.pop();if(P.length<3)continue;
+        const ar=Math.abs(rmArea(P));if(ar<150)continue;let cE=0,cN=0;P.forEach(p=>{cE+=p[0];cN+=p[1];});cE/=P.length;cN/=P.length;if(Math.hypot(cE,cN)>R*1.3)continue;
+        zones.push({id:'z'+(++zid),cat,name:nm,pts:P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),ar:Math.round(ar),src:'osm'});
+        if(nm&&(cat!=='res'||ar>20000)&&cat!=='water')addLab(cat,nm,cE,cN,(PRI[cat]||1)+(ar>50000?1:0));}}
+    const old=RM.d||{};RM.d={lat:S.lat,lon:S.lon,r:R,style:old.style||'flat',zones:zones.concat((old.zones||[]).filter(z=>z.src!=='osm')),labels:labels.concat((old.labels||[]).filter(l=>l.src==='me')),hid:old.hid||[],blds:old.blds||null,at:Date.now()};
+    rmSave();rmBuild();rmRender();rmFly();rmStatus(`✅ ${zones.length} 块地、${labels.length} 个地点（资料来自 OpenStreetMap）。${zones.length<15?'这附近地图资料比较少，可以按「🤖 AI 补漏」。':''}`);
+    if(RM.d.style==='city')rmBlds();}
+  catch(e){rmStatus('<span style="color:#b91c1c">地图资料库太忙，等 10–20 秒再按一次。</span><br><small>'+esc(String(e.message||e).slice(0,140))+'</small>');}
+  finally{RM.busy=false;}}
+/* 立体城市：周边有层数的楼 */
+async function rmBlds(){if(!RM.d)return;const R=Math.min(RM.d.r,2500),ll=S.lat.toFixed(5)+','+S.lon.toFixed(5),A=`(around:${R},${ll})`;rmStatus('正在拿周边的楼（立体城市）…');
+  try{const j=await rmOverpass(`[out:json][timeout:45];(way["building"]["building:levels"~"^([3-9]|[1-9][0-9])$"]${A};way["building"]["height"~"^([1-9][0-9]|[1-9][0-9][0-9])"]${A};);out tags geom;`);
+    const own=S.buildings.filter(b=>b.type==='own'||b.type==='pod');const B=[];
+    for(const e of j.elements||[]){const g=e.geometry||[];if(g.length<4)continue;const t=e.tags||{};const lv=parseFloat(t['building:levels'])||0,hh=parseFloat(t.height)||0;const H=hh||lv*3.2;if(H<8)continue;
+      let P=g.map(p=>rmEN(p.lat,p.lon));P=rmSimp(P,0.8);if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<0.5)P.pop();if(P.length<3)continue;
+      let cE=0,cN=0;P.forEach(p=>{cE+=p[0];cN+=p[1];});cE/=P.length;cN/=P.length;const [cx,cz]=rmXZ(cE,cN);if(own.some(o=>inFoot(o,cx,cz)))continue;
+      B.push({pts:P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),h:Math.round(H)});if(B.length>=900)break;}
+    RM.d.blds=B;rmSave();rmBuild();rmStatus(`✅ 立体城市：${B.length} 栋有层数资料的楼${B.length<10?'（这附近地图上写了层数的楼很少）':''}`);}
+  catch(e){rmStatus('<span style="color:#b91c1c">拿楼的资料失败，等一下再切换一次「立体城市」。</span>');}}
+/* ---------- 3D ---------- */
+function rmHex(h,a){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,a];}
+function rmBuild(){if(RM.ms){['z','zl','b','bl','p'].forEach(k=>freeMesh(RM.ms[k]));}RM.ms=null;if(!RM.d)return;const d=RM.d,hid=new Set(d.hid||[]),city=d.style==='city';
+  const Z=d.zones.filter(z=>!hid.has(z.cat)&&!z.hide).slice().sort((a,b)=>b.ar-a.ar);const A=[],L=[],up=[0,1,0];
+  Z.forEach((z,i)=>{const P=z.pts.map(p=>rmXZ(p[0],p[1]));const y=0.25+i*0.012,c=rmHex(RM_CAT[z.cat][1],z.src==='ai'?0.42:city?0.55:0.72);
+    for(const [a,b,cc] of rmTri(P)){[P[a],P[b],P[cc]].forEach(p=>A.push(p[0],y,p[1],0,1,0,c[0],c[1],c[2],c[3],0,0));}
+    for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length];L.push(p[0],y+0.02,p[1],q[0],y+0.02,q[1]);}});
+  const BA=[],BL=[];if(city&&Array.isArray(d.blds)){for(const bd of d.blds){const P=bd.pts.map(p=>rmXZ(p[0],p[1]));let cx=0,cz=0;P.forEach(p=>{cx+=p[0];cz+=p[1];});cx/=P.length;cz/=P.length;
+      const zc=Z.find(z=>rmIn(z.pts.map(p=>rmXZ(p[0],p[1])),cx,cz));const base=zc?rmHex(RM_CAT[zc.cat][1],1):[0.93,0.93,0.92,1];const c=[0.55+base[0]*0.45,0.55+base[1]*0.45,0.55+base[2]*0.45,1];const top=[c[0]*0.92,c[1]*0.92,c[2]*0.92,1];
+      const ccw=rmArea(P)>0;for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length];const ex=q[0]-p[0],ez=q[1]-p[1],ln=Math.hypot(ex,ez)||1;let nx=ez/ln,nz=-ex/ln;if(!ccw){nx=-nx;nz=-nz;}
+        quad(BA,[p[0],0,p[1]],[q[0],0,q[1]],[q[0],bd.h,q[1]],[p[0],bd.h,p[1]],[nx,0,nz],c);BL.push(p[0],bd.h,p[1],q[0],bd.h,q[1]);}
+      for(const [a,b,cc] of rmTri(P)){[P[a],P[b],P[cc]].forEach(p=>BA.push(p[0],bd.h,p[1],0,1,0,top[0],top[1],top[2],1,0,0));}}}
+  /* 立牌的杆子 */const PP=[];const H=rmPoleH();(rmLabs()).forEach(l=>{const [x,z]=rmXZ(l.E,l.N);PP.push(x,0.3,z,x,H,z);});
+  RM.ms={z:A.length?mesh(A):null,zl:L.length?mesh(L,true):null,b:BA.length?mesh(BA):null,bl:BL.length?mesh(BL,true):null,p:PP.length?mesh(PP,true):null};redraw();}
+function rmPoleH(){return Math.max(40,Math.min(160,(RM.d?RM.d.r:2000)*0.035));}
+function rmLabs(){if(!RM.d)return [];const hid=new Set(RM.d.hid||[]);return RM.d.labels.filter(l=>!hid.has(l.cat)&&!l.hide).sort((a,b)=>(b.pr||0)-(a.pr||0)||a.d-b.d).slice(0,60);}
+function rmDraw(){if(!RM.on||!RM.ms)return;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  if(RM.ms.z)drawM(RM.ms.z,{unlit:true});gl.depthMask(true);if(RM.ms.b)drawM(RM.ms.b);gl.disable(gl.BLEND);}
+function rmLines(){if(!RM.on||!RM.ms)return;try{gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.u.uVP,false,VP);gl.enable(gl.BLEND);
+  if(RM.ms.zl)drawL(RM.ms.zl,[1,1,1,0.55]);if(RM.ms.bl)drawL(RM.ms.bl,[0.2,0.2,0.2,0.35]);if(RM.ms.p)drawL(RM.ms.p,[0.1,0.12,0.15,0.9]);gl.disable(gl.BLEND);}catch(_){}}
+/* 立牌：DOM 字，转画面也一直是正的、清楚的 */
+function rmPlace(){const L=$('rmL');if(!L)return;if(!RM.on||!RM.d){if(L.innerHTML)L.innerHTML='';L._h='';return;}rmLines();
+  const H=rmPoleH(),box=[],html=[];for(const l of rmLabs()){const [x,z]=rmXZ(l.E,l.N);const p=proj([x,H,z]);if(!p)continue;const w=Math.min(220,l.name.length*8+50),h=38;
+    if(box.some(b=>Math.abs(b[0]-p[0])<(b[2]+w)/2&&Math.abs(b[1]-p[1])<h))continue;box.push([p[0],p[1],w]);const c=RM_CAT[l.cat]||RM_CAT.com;
+    html.push(`<div class="rml" data-rl="${l.id}" style="left:${p[0]}px;top:${p[1]}px;--c:${c[1]}"><b>${esc(l.name)}</b><small>${l.d>=1000?(l.d/1000).toFixed(1)+' km':l.d+' m'}${l.src==='me'?' · 自己加':''}</small></div>`);}
+  const hs=html.join('');if(L._h!==hs){L.innerHTML=hs;L._h=hs;}}
+/* ---------- 面板 ---------- */
+async function rmOpen(){await rmLoad();RM.on=true;if(RM.d){RM.r=RM.d.r;}else RM.r=RM.r||2000;let el=$('rm');
+  if(!el){el=document.createElement('div');el.id='rm';document.body.appendChild(el);const L=document.createElement('div');L.id='rmL';document.body.appendChild(L);const G=document.createElement('div');G.id='rmLeg';document.body.appendChild(G);
+    L.addEventListener('click',e=>{const d=e.target.closest('[data-rl]');if(!d)return;rmEditLab(d.dataset.rl);});}
+  el.classList.add('show');$('rmLeg').classList.add('show');rmBuild();rmRender();if(!RM.d)rmFetch();else rmFly();}
+function rmFly(){if(!RM.d)return;const R=RM.d.r,city=RM.d.style==='city';const to={t:[0,0,0],dist:R*(city?1.55:1.9),yaw:cam.yaw,pitch:city?0.62:0.95};camAnim={t0:performance.now(),from:{t:cam.t.slice(),dist:cam.dist,yaw:cam.yaw,pitch:cam.pitch},to};redraw();}
+function rmSpinGo(){let last=performance.now();const step=t=>{if(!RM.spin||!RM.on)return;cam.yaw+=(t-last)*0.00012;last=t;redraw();requestAnimationFrame(step);};requestAnimationFrame(step);}
+function rmClose(){RM.on=false;RM.mode=null;RM.spin=false;['rm','rmLeg'].forEach(i=>{const e=$(i);if(e)e.classList.remove('show');});const L=$('rmL');if(L){L.innerHTML='';L._h='';}redraw();}
+function rmStatus(h){const e=$('rmSt');if(e)e.innerHTML=h;RM.st=h;}
+function rmRender(){const el=$('rm');if(!el)return;const d=RM.d,st=d?d.style:'flat',gw=gSize().w;const need=(RM.r||2000)*2;
+  el.innerHTML=`<div class="rmh"><b>🗺 区域大地图</b><button id="rmMin">－</button><button id="rmX">✕</button></div><div class="rmb">
+   <div class="rmr"><label>范围</label><select id="rmR">${[1000,1500,2000,3000].map(v=>`<option value="${v}"${v===(RM.r||2000)?' selected':''}>${v/1000} 公里</option>`).join('')}</select>
+     <button id="rmGo" class="pri">${d?'🔄 重新生成':'✨ 自动生成'}</button></div>
+   <div class="rmr"><label>样子</label><button data-st="flat" class="${st==='flat'?'on':''}">🗺 平面规划</button><button data-st="city" class="${st==='city'?'on':''}">🏙 立体城市</button></div>
+   ${IMG&&S.imgSrc==='esri'&&gw<need*0.9?`<p class="rmw">卫星底图只有 ${(gw/1000).toFixed(1)} 公里，外面的地块会铺在空白地上。<button id="rmSat">🛰 铺 ${(need/1000).toFixed(0)} 公里卫星图</button></p>`:''}
+   <div id="rmSt" class="hint">${RM.st||''}</div>
+   <div class="rmr"><button id="rmSpin" class="${RM.spin?'on':''}">🎬 ${RM.spin?'停':'慢慢转一圈'}</button><button id="rmFly">🎥 斜着看全区</button></div>
+   <div class="rmr"><button id="rmAI">🤖 AI 补漏</button><button id="rmEd" class="${RM.mode==='edit'?'on':''}">✏ 点地块改</button><button id="rmAdd" class="${RM.mode==='add'?'on':''}">📍 加标签</button></div>
+   <div id="rmEdit"></div>
+   <p class="hint">资料来自 OpenStreetMap（免费）。淡色块 = AI 推测，要检查。标签点一下可以改名或删掉。</p></div>`;
+  $('rmX').onclick=rmClose;$('rmMin').onclick=()=>{el.classList.toggle('min');$('rmMin').textContent=el.classList.contains('min')?'＋':'－';};
+  $('rmR').onchange=e=>{RM.r=+e.target.value;rmRender();};$('rmGo').onclick=()=>{if(!RM.busy)rmFetch();};
+  el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(!RM.d){toast('先按「自动生成」');return;}RM.d.style=b.dataset.st;rmSave();rmBuild();rmRender();rmFly();if(RM.d.style==='city'&&!RM.d.blds)rmBlds();});
+  if($('rmSat'))$('rmSat').onclick=()=>rmSatellite(need);
+  $('rmAI').onclick=rmAI;$('rmFly').onclick=rmFly;$('rmSpin').onclick=()=>{RM.spin=!RM.spin;rmRender();if(RM.spin)rmSpinGo();};$('rmEd').onclick=()=>{RM.mode=RM.mode==='edit'?null:'edit';rmRender();toast(RM.mode?'点地图上的颜色块，就可以改用途或名字':'');};
+  $('rmAdd').onclick=()=>{RM.mode=RM.mode==='add'?null:'add';rmRender();toast(RM.mode?'点地图上要加标签的地方':'');};
+  rmLegend();}
+function rmLegend(){const G=$('rmLeg');if(!G)return;const d=RM.d;const cnt={};if(d){d.zones.forEach(z=>cnt[z.cat]=(cnt[z.cat]||0)+1);d.labels.forEach(l=>cnt[l.cat]=(cnt[l.cat]||0)+(l.cat==='sta'?1:0));}const hid=new Set(d&&d.hid||[]);
+  G.innerHTML=`<b>颜色卡</b>`+RM_ORD.slice().reverse().filter(k=>cnt[k]).map(k=>`<div class="rmc${hid.has(k)?' off':''}" data-cat="${k}"><i style="background:${RM_CAT[k][1]}"></i>${RM_CAT[k][0]} <small>${cnt[k]}</small></div>`).join('')+(d&&d.zones.some(z=>z.src==='ai')?'<div class="rmc"><i style="background:#facc1566;border:1px dashed #999"></i>淡色 = AI 推测</div>':'')+'<small style="color:#888">点颜色可以隐藏 / 显示</small>';
+  G.querySelectorAll('[data-cat]').forEach(e=>e.onclick=()=>{const k=e.dataset.cat,h=new Set(RM.d.hid||[]);h.has(k)?h.delete(k):h.add(k);RM.d.hid=[...h];rmSave();rmBuild();rmLegend();});}
+function rmSatellite(range){/* 用原本的在线卫星图功能，铺大一点 */let q=$('stQ'),r=$('stR'),tmp=[];
+  if(!q){q=document.createElement('input');q.id='stQ';q.style.display='none';document.body.appendChild(q);tmp.push(q);}if(!r){r=document.createElement('input');r.id='stR';r.style.display='none';document.body.appendChild(r);tmp.push(r);}
+  q.value=S.lat+', '+S.lon;r.value=String(range);Promise.resolve(loadSatellite()).finally(()=>{tmp.forEach(e=>e.remove());rmBuild();rmRender();});}
+/* ---------- 改 / 加 ---------- */
+cv.addEventListener('click',e=>{if(!RM.on||!RM.mode||!RM.d)return;const g=groundAt(e.clientX,e.clientY);if(!g)return;e.stopPropagation();
+  if(RM.mode==='add'){const nm=prompt('标签写什么？（例如 Aeon Mall、SJK(C) …）','');if(!nm||!nm.trim())return;
+    const P=enuInv?enuInv(g[0],g[1]):null;let E,N;if(P){E=P[0];N=P[1];}else{const q=S.north?rad(S.north):0;E=g[0]*Math.cos(q)+g[1]*Math.sin(q);N=g[0]*Math.sin(q)-g[1]*Math.cos(q);}
+    RM.d.labels.push({id:'m'+Date.now().toString(36),cat:'com',name:nm.trim(),E:+E.toFixed(1),N:+N.toFixed(1),d:Math.round(Math.hypot(E,N)),pr:9,src:'me'});rmSave();rmBuild();rmEditLab(RM.d.labels[RM.d.labels.length-1].id);return;}
+  const hid=new Set(RM.d.hid||[]);const hit=RM.d.zones.filter(z=>!hid.has(z.cat)&&!z.hide&&rmIn(z.pts.map(p=>rmXZ(p[0],p[1])),g[0],g[1])).sort((a,b)=>a.ar-b.ar)[0];
+  if(!hit){toast('这里没有颜色块');return;}rmEditZone(hit.id);},true);
+function enuInv(x,z){const Nn=enu(0,1,0),Ee=enu(1,0,0);return [x*Ee[0]+z*Ee[2],x*Nn[0]+z*Nn[2]];}
+function rmChips(cur,attr){return '<div class="rmr" style="flex-wrap:wrap">'+RM_ORD.map(k=>`<button ${attr}="${k}" class="${k===cur?'on':''}" style="border-color:${RM_CAT[k][1]}">${RM_CAT[k][0]}</button>`).join('')+'</div>';}
+function rmEditZone(id){const z=RM.d.zones.find(x=>x.id===id);if(!z)return;const el=$('rmEdit');if(!el)return;
+  el.innerHTML=`<div class="rme"><b>这块地（${Math.round(z.ar/1000)/10} 千㎡${z.src==='ai'?' · AI 推测':z.src==='me'?' · 你改过':''}）</b><input id="rmZN" value="${esc(z.name||'')}" placeholder="名字（可以空）">${rmChips(z.cat,'data-zc')}
+   <div class="rmr"><button id="rmZH" style="color:#b91c1c">🗑 拿掉这块</button><button id="rmZD">好了</button></div></div>`;
+  $('rmZN').oninput=e=>{z.name=e.target.value;z.src=z.src==='osm'?'me':z.src;rmSave();};
+  el.querySelectorAll('[data-zc]').forEach(b=>b.onclick=()=>{z.cat=b.dataset.zc;if(z.src!=='ai')z.src='me';else z.src='me';rmSave();rmBuild();rmLegend();rmEditZone(id);});
+  $('rmZH').onclick=()=>{z.hide=true;rmSave();rmBuild();el.innerHTML='';};$('rmZD').onclick=()=>{el.innerHTML='';};}
+function rmEditLab(id){const l=RM.d.labels.find(x=>x.id===id);if(!l)return;const p=$('rm');if(p&&p.classList.contains('min')){p.classList.remove('min');}const el=$('rmEdit');if(!el)return;
+  el.innerHTML=`<div class="rme"><b>标签</b><input id="rmLN" value="${esc(l.name)}">${rmChips(l.cat,'data-lc')}<div class="rmr"><button id="rmLH" style="color:#b91c1c">🗑 删掉</button><button id="rmLD">好了</button></div></div>`;
+  $('rmLN').oninput=e=>{l.name=e.target.value;rmSave();};el.querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{l.cat=b.dataset.lc;rmSave();rmBuild();rmEditLab(id);});
+  $('rmLH').onclick=()=>{l.hide=true;rmSave();rmBuild();el.innerHTML='';};$('rmLD').onclick=()=>{el.innerHTML='';redraw();};}
+/* ---------- 🤖 AI 补漏：看卫星图，把地图资料没有写的大块地猜出来（框），标「AI 推测」 ---------- */
+async function rmAI(){if(!RM.d){toast('先按「自动生成」');return;}if(!IMG){toast('要先有卫星底图');return;}const inC=typeof SAMPLE!=='undefined'&&SAMPLE;if(!inC&&!gemKey()){rmStatus('<span style="color:#b91c1c">要先在 ⚙ 设置 → 免费 AI Key 放 Gemini key</span>');return;}
+  rmStatus('🤖 AI 正在看卫星图…（20–60 秒）');
+  try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=IMG;});const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(im,0,0,1024,1024);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));c.width=c.height=0;
+    const r=await askAI(`This is a north-up satellite image of a Malaysian neighbourhood. Find the main land-use zones that are clearly visible: housing estates / terrace houses / condos (res), factories & warehouses (ind), shops / commercial / malls (com), cleared or vacant land and construction sites (vac), schools with fields (edu), parks / forest / green land (park), lakes / rivers (water). Return up to 45 zones, each a bounding box [ymin,xmin,ymax,xmax] normalized 0-1000 on this image, only zones larger than about 2% of the image, boxes should tightly cover one zone each. Reply ONLY JSON {"zones":[{"cat":"res","box_2d":[0,0,0,0]}]}`,{images:[b],cache:false});
+    const tx=String(r.text||'').replace(/```json|```/g,'');const a=tx.indexOf('{'),e=tx.lastIndexOf('}');const J=JSON.parse(tx.slice(a,e+1));const L=J.zones||[];
+    const g=gSize();const nz=[];let n=0;RM.d.zones=RM.d.zones.filter(z=>z.src!=='ai');
+    for(const o of L){const bx=(o.box_2d||o.box||[]).map(Number);if(bx.length<4||!RM_CAT[o.cat])continue;const [y0,x0,y1,x1]=bx;
+      const pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([u,v])=>{const x=(u/1000-0.5)*g.w,z=(v/1000-0.5)*g.h;const en=enuInv(x,z);return [+en[0].toFixed(1),+en[1].toFixed(1)];});
+      const ar=Math.abs(rmArea(pts));if(ar<2000)continue;let cE=0,cN=0;pts.forEach(p=>{cE+=p[0];cN+=p[1];});if(Math.hypot(cE/4,cN/4)>RM.d.r*1.2)continue;
+      /* 已经有地图资料的地方不要盖 */const [cx,cz]=rmXZ(cE/4,cN/4);if(RM.d.zones.some(z=>z.src!=='ai'&&rmIn(z.pts.map(p=>rmXZ(p[0],p[1])),cx,cz)))continue;
+      RM.d.zones.push({id:'a'+(++n)+Date.now().toString(36),cat:o.cat,name:'',pts,ar:Math.round(ar),src:'ai'});}
+    rmSave();rmBuild();rmLegend();rmStatus(`🤖 AI 补了 ${n} 块（淡色，写「AI 推测」）。请用「✏ 点地块改」检查。`);}
+  catch(e){rmStatus('<span style="color:#b91c1c">AI 没成功：'+esc(String(e.message||e).slice(0,120))+'</span>');}}
+(function(){const st=document.createElement('style');st.textContent=`
+#rm{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(380px,94vw);max-height:60vh;overflow:auto;background:#fffffff2;border:1px solid #0000001a;border-radius:16px;box-shadow:0 8px 28px #0003;z-index:30;display:none;font-size:14px}
+#rm.show{display:block}#rm.min .rmb{display:none}#rm .rmh{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #0000000f;position:sticky;top:0;background:#fff}#rm .rmh b{flex:1;font-size:16px}
+#rm .rmh button{border:0;background:#f1f5f9;border-radius:8px;width:34px;height:32px;font-size:16px}#rm .rmb{padding:8px 12px 12px}#rm .rmr{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}#rm .rmr label{font-weight:700;color:#475569}
+#rm select,#rm input{font-size:15px;padding:7px;border:1px solid #cbd5e1;border-radius:9px;flex:1;min-width:0}#rm button{padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;font-size:14px}
+#rm button.pri{background:#0d4a38;color:#fff;border-color:#0d4a38}#rm button.on{background:#fef3c7;border-color:#d97706}#rm .rmw{background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:8px;font-size:12.5px}
+#rm .rme{border:2px solid #d9b772;border-radius:12px;padding:8px;margin:6px 0;background:#fff}#rm .rme input{width:100%;margin:6px 0}#rm .rme .rmr button{padding:5px 8px;font-size:12.5px;border-width:2px}#rm .hint{font-size:12px;color:#64748b}
+#rmLeg{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:#fffffff0;border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px #0002;z-index:29;display:none;font-size:13px;max-height:55vh;overflow:auto}
+#rmLeg.show{display:block}#rmLeg .rmc{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}#rmLeg .rmc.off{opacity:.35;text-decoration:line-through}#rmLeg i{width:18px;height:12px;border-radius:3px;display:inline-block}#rmLeg small{color:#888}
+#rmL{position:fixed;inset:0;pointer-events:none;z-index:8}#rmL .rml{position:absolute;transform:translate(-50%,-100%);background:#fffffff2;border-left:6px solid var(--c);border-radius:8px;padding:3px 9px;font-size:13px;line-height:1.25;white-space:nowrap;box-shadow:0 2px 10px #0003;pointer-events:auto;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#rmL .rml b{display:block;overflow:hidden;text-overflow:ellipsis}#rmL .rml small{color:#475569;font-size:11.5px}
+body.present #rm,body.present #rmLeg,body.present #rmL,body.viewing #rmL{display:none!important}`;document.head.appendChild(st);})();
+{const _fm3=fmDraw;fmDraw=function(){_fm3();try{rmDraw();}catch(e){window.__rmErr=String(e);}};const _pl3=placeLabels;placeLabels=function(){_pl3();try{rmPlace();}catch(e){window.__rmErr=String(e);}};}
 
 /* ======================= 🎬 展示录成视频，可以下载 / 分享 ======================= */
 Object.assign(I18N.zh,{rc_btn:'⏺ 录成视频',rc_on:'● 录影中…',rc_ready:'🎬 视频好了',rc_dl:'⬇ 下载视频',rc_share:'📤 分享（WhatsApp 等）',rc_close:'关闭',rc_no:'这个浏览器不能录视频，请用 Chrome 或新版 Safari',rc_h:'如果按「下载」没反应（Claude 链接版有时会挡），请用「分享」，或用离线 HTML / Railway 版。',rc_size:'{0} MB · {1} 秒'});
