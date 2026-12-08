@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08b';
+const P3V='2026-12-08c';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08B';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08C';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -814,16 +814,19 @@ function hdNeed(){if(!IMG||S.imgSrc!=='esri'||!S.lat||!S.lon||!S.baseW)return fa
 async function hdGround(){freeMesh(SC.hd);SC.hd=null;if(SC.hdTex){gl.deleteTexture(SC.hdTex);SC.hdTex=null;}
   if(!hdNeed()||S.hdOff)return;try{if(window.KV&&KV.ready)await KV.ready;}catch(e){}
   let data=null;try{data=localStorage.getItem(hdKey());}catch(e){}
-  const W=S.hdW||0;if(data&&W){hdMesh(data,W);return;}
+  const W=S.hdW||0;if(data&&W&&S.hdV===2){hdMesh(data,W);return;}if(S.hdNone)return;
   if(IN_CLAUDE||HDBUSY||!navigator.onLine)return;HDBUSY=true;
-  try{const r=await hdDownload();if(r){S.hdW=r.w;try{localStorage.setItem(hdKey(),r.data);}catch(e){}save();hdMesh(r.data,r.w);toast('✅ 楼盘附近换成高清卫星图了（'+Math.round(r.w)+' 米范围）');}}finally{HDBUSY=false;}}
-async function hdDownload(){const lat=S.lat,lon=S.lon,z=19,n=Math.pow(2,z),mpp=hdMpp(),N=2048;
+  try{let r=await hdDownload(19);if(r&&r.blank&&S.baseW/(SC.groundPx||2048)>hdMppZ(18)*1.3)r=await hdDownload(18);
+    if(r&&r.blank){S.hdNone=true;S.hdW=0;try{localStorage.removeItem(hdKey());}catch(e){}save();toast('这里的卫星图没有更清楚的版本，保持原本的');return;}
+    if(r){S.hdW=r.w;S.hdV=2;try{localStorage.setItem(hdKey(),r.data);}catch(e){}save();hdMesh(r.data,r.w);toast('✅ 楼盘附近换成高清卫星图了（'+Math.round(r.w)+' 米范围）');}}finally{HDBUSY=false;}}
+function hdMppZ(z){return 156543.03392*Math.cos((S.lat||3)*Math.PI/180)/Math.pow(2,z);}
+async function hdDownload(z){const lat=S.lat,lon=S.lon,n=Math.pow(2,z),mpp=hdMppZ(z),N=2048;
   const gx=(lon+180)/360*256*n,sl=Math.sin(lat*Math.PI/180),gy=(0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*256*n,x0=gx-N/2,y0=gy-N/2;
   const c=document.createElement('canvas');c.width=N;c.height=N;const g2=c.getContext('2d');const jobs=[];
   for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+N)/256);ty++)for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+N)/256);tx++)jobs.push([tx,ty]);
-  let ok=0,done=0;toast('正在下载楼盘附近的高清卫星图… 0/'+jobs.length);
-  const Q=jobs.slice();await Promise.all(Array.from({length:6},async()=>{while(Q.length){const [tx,ty]=Q.shift();const im=await loadTile(z,tx,ty);done++;if(im){ok++;g2.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0));}if(done%8===0)toast('正在下载楼盘附近的高清卫星图… '+done+'/'+jobs.length);}}));
-  if(ok<jobs.length*0.7)return null;
+  let ok=0,done=0,bl=0;toast('正在下载楼盘附近的高清卫星图… 0/'+jobs.length);
+  const Q=jobs.slice();await Promise.all(Array.from({length:6},async()=>{while(Q.length){const [tx,ty]=Q.shift();const im=await loadTile(z,tx,ty);done++;if(im&&tileBlank(im))bl++;else if(im){ok++;g2.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0));}if(done%8===0)toast('正在下载楼盘附近的高清卫星图… '+done+'/'+jobs.length);}}));
+  if(bl>jobs.length*0.08)return {blank:true};if(ok<jobs.length*0.7)return null;
   /* 边缘慢慢淡出，跟外面那张接得自然 */
   g2.globalCompositeOperation='destination-in';const F=N*0.1;
   const gH=g2.createLinearGradient(0,0,N,0);gH.addColorStop(0,'rgba(0,0,0,0)');gH.addColorStop(F/N,'#000');gH.addColorStop(1-F/N,'#000');gH.addColorStop(1,'rgba(0,0,0,0)');g2.fillStyle=gH;g2.fillRect(0,0,N,N);
@@ -2354,21 +2357,26 @@ function satHTML(){return `<div class="sec"><b>${t('st_sec')}</b>${IN_CLAUDE?`<p
 function parseLatLon(q){q=String(q||'').trim();let m=q.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||q.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||q.match(/(-?\d{1,2}\.\d+)\s*[,，\s]\s*(-?\d{2,3}\.\d+)/);
   if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=85&&Math.abs(lo)<=180)return [la,lo];}return null;}
 async function geocode(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=my&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});const j=await r.json();if(!j||!j.length)return null;return [+j[0].lat,+j[0].lon];}
+/* Esri 没有那么清楚的地方，会回一张灰白色「Map data not yet available」的图：认出来，不要拿来铺 */
+const _blankC=document.createElement('canvas');_blankC.width=_blankC.height=24;
+function tileBlank(im){try{const g=_blankC.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,24,24);const d=g.getImageData(0,0,24,24).data;let s1=0,s2=0,n=0;
+  for(let i=0;i<d.length;i+=4){const L=0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];s1+=L;s2+=L*L;n++;}const m=s1/n,sd=Math.sqrt(Math.max(0,s2/n-m*m));return m>200&&sd<22;}catch(e){return false;}}
 function loadTile(z,x,y){return new Promise((res)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;});}
-async function loadSatellite(){const q=$('stQ').value.trim();satRange=Math.max(200,Math.min(10000,+$('stR').value||600));try{localStorage.setItem('prop3d-satr',String(satRange));}catch(e){}S.satQ=q;
+async function loadSatellite(zCap){const q=$('stQ').value.trim();satRange=Math.max(200,Math.min(10000,+$('stR').value||600));try{localStorage.setItem('prop3d-satr',String(satRange));}catch(e){}S.satQ=q;
   let ll=parseLatLon(q);if(!ll&&q){try{ll=await geocode(q);}catch(e){ll=null;}if(!ll){toast(t('st_nf'));return;}}if(!ll){toast(t('st_bad'));return;}
-  const [lat,lon]=ll;let z=19;while(z>12&&satRange/(156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,z))>4096)z--;const n=Math.pow(2,z),mpp=156543.03392*Math.cos(lat*Math.PI/180)/n;
+  const [lat,lon]=ll;let z=Math.min(19,zCap||19);while(z>12&&satRange/(156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,z))>4096)z--;const n=Math.pow(2,z),mpp=156543.03392*Math.cos(lat*Math.PI/180)/n;
   const gx=(lon+180)/360*256*n,sl=Math.sin(lat*Math.PI/180),gy=(0.5-Math.log((1+sl)/(1-sl))/(4*Math.PI))*256*n;
   const N=Math.min(4096,Math.round(satRange/mpp)),x0=gx-N/2,y0=gy-N/2,tx0=Math.floor(x0/256),ty0=Math.floor(y0/256),tx1=Math.floor((x0+N)/256),ty1=Math.floor((y0+N)/256);
   const c=document.createElement('canvas');c.width=N;c.height=N;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,N,N);
   const jobs=[];for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push([tx,ty]);let done=0,okN=0;
   toast(t('st_load',0,jobs.length));
-  const run=async([tx,ty])=>{const im=await loadTile(z,tx,ty);done++;if(im){okN++;g.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0));}if(done%6===0)toast(t('st_load',done,jobs.length));};
+  let blank=0;const run=async([tx,ty])=>{const im=await loadTile(z,tx,ty);done++;if(im&&tileBlank(im))blank++;if(im){okN++;g.drawImage(im,Math.round(tx*256-x0),Math.round(ty*256-y0));}if(done%6===0)toast(t('st_load',done,jobs.length));};
   const Q=jobs.slice();await Promise.all(Array.from({length:6},async()=>{while(Q.length)await run(Q.shift());}));
   if(!okN){toast(t('st_fail',IN_CLAUDE?t('st_link'):'network'));return;}
+  if(blank>jobs.length*0.15&&z>14){toast('这里没有那么清楚的卫星图，改用低一级的…');return loadSatellite(z-1);}
   let data;try{const sc=Math.min(1,(satRange>1500?4096:2048)/N);if(sc<1){const c2=document.createElement('canvas');c2.width=Math.round(N*sc);c2.height=Math.round(N*sc);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);data=c2.toDataURL('image/jpeg',0.86);}else data=c.toDataURL('image/jpeg',0.86);}
   catch(e){toast(t('st_fail','CORS'));return;}
-  pushUndo(true);IMG=data;S.hdSrcPx=Math.min(N,satRange>1500?4096:2048);S.hdW=0;try{localStorage.removeItem(hdKey());}catch(e){}S.imgAspect=1;S.baseW=Math.round(N*mpp*10)/10;S.calibrated=true;S.northSet=true;S.north=0;S.lat=Math.round(lat*1e4)/1e4;S.lon=Math.round(lon*1e4)/1e4;S.city='custom';S.imgSrc='esri';
+  pushUndo(true);IMG=data;S.hdSrcPx=Math.min(N,satRange>1500?4096:2048);S.hdW=0;S.hdZ=0;S.hdNone=false;try{localStorage.removeItem(hdKey());}catch(e){}S.imgAspect=1;S.baseW=Math.round(N*mpp*10)/10;S.calibrated=true;S.northSet=true;S.north=0;S.lat=Math.round(lat*1e4)/1e4;S.lon=Math.round(lon*1e4)/1e4;S.city='custom';S.imgSrc='esri';
   try{localStorage.setItem(KEYIMG,IMG);}catch(e){toast(t('t_img_big'));}
   if(S.isDemo){S.buildings=[];S.roads=[];S.isDemo=false;R={sun:{},noise:{},wind:{}};}
   save();buildGround();rebuildAll();buildOverlay();updateSun();topView();renderPanel();toast(t('st_ok',Math.round(S.baseW)));satAttr();}
