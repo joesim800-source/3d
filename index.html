@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08i';
+const P3V='2026-12-08j';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -777,7 +777,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08I';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08J';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -1491,7 +1491,12 @@ function viewInfo(){
   $('viewInfo').innerHTML=`<b>${t('vi_head',esc(b.name),v.floor+flOff(b),b.type==='own'&&v.slots.length>1?' · '+t('view_unit',esc(unitLabel(v.slots[v.unit].label))):'',dirn)}</b><br>`+
     (near?t('vi_front',near.t.toFixed(0),esc(near.o.name),near.o.floors,(near.o.fh*near.o.floors).toFixed(0)):t('vi_clear'))+`<br>${t('vi_open',open)}<br><span style="color:#6b7380;font-size:12.5px">${t('vi_drag')}</span>`;
 }
-function placeView(){const v=VIEW;v.eye=slotPoint(v.b,v.slots[v.unit],v.floor-1,0.6,1.5);viewInfo();redraw();}
+/* 窗口的眼睛要在楼外面：前面有阳台 / 晒衣窄条的话，一直往外推到楼外，不然会看到楼里面（一片灰） */
+function eyeOut(b,s,eye){if(!b.cells||!b.cells.length||!s)return eye;const n=slotNormal(b,s);const W=b.w,D=b.d,r=rad(b.rot||0);
+  const inside=(x,z)=>{const q=rotY(x-b.x,z-b.z,-r);return b.cells.some(c=>(c.rs&&c.rs.length?c.rs:[c]).some(t=>q[0]>t.x0*W-0.05&&q[0]<t.x1*W+0.05&&q[1]>t.z0*D-0.05&&q[1]<t.z1*D+0.05));};
+  let x=eye.x,z=eye.z,k=0;while(k++<60&&inside(x,z)){x+=n[0]*0.5;z+=n[1]*0.5;}if(k>1){x+=n[0]*0.6;z+=n[1]*0.6;}return {x,y:eye.y,z};}
+function placeView(){const v=VIEW;v.eye=eyeOut(v.b,v.slots[v.unit],slotPoint(v.b,v.slots[v.unit],v.floor-1,0.6,1.5));viewInfo();redraw();
+  try{if(VA&&VA.on&&VA.b===v.b&&VA.floor!==v.floor){VA.floor=v.floor;const f=$('vaFS');if(f)f.value=v.floor;vaRun(true);}}catch(_){}}
 function enterView(b,floor,unit){if(PRES)return;let slots=slotsOf(b);if(b.type!=='own'){const fi=faceInfo(b,'S');slots=[{cx:0,cz:0,hx:b.w/2,hz:b.d/2,nx:fi.lx,nz:fi.lz,label:'',core:false}];unit=0;}
   if(!slots[unit]||slots[unit].core)unit=slots.findIndex(x=>!x.core);const nw=slotNormal(b,slots[unit]);
   VIEW={b,floor,unit,slots,nw,yaw:Math.atan2(nw[0],nw[1]),pitch:0,fov:65};
@@ -4196,7 +4201,7 @@ function vaTargets(){const cus=Array.isArray(S.vaT)?S.vaT:[];const off=new Set(S
     .filter(t=>t.dist<20000&&t.dist>150);}
 function vaOwn(){return S.buildings.filter(b=>b.type==='own'&&!b.ctx);}
 function vaSlots(b){return slotsOf(b).map((s,i)=>({s,i})).filter(o=>!o.s.core);}
-function vaEye(b,slotI,floor){return slotPoint(b,slotsOf(b)[slotI],floor-1,0.6,1.5);}
+function vaEye(b,slotI,floor){const s=slotsOf(b)[slotI];return eyeOut(b,s,slotPoint(b,s,floor-1,0.6,1.5));}
 /* 一个目标：从这个窗口看，顶部 / 上半 / 一半 各射一条线，看有没有被楼挡 */
 function vaCheck(b,slotI,floor,t){const sl=slotsOf(b)[slotI],e=vaEye(b,slotI,floor),nw=slotNormal(b,sl);
   const dx=t.x-e.x,dz=t.z-e.z,hd=Math.hypot(dx,dz);const an=n=>deg(Math.acos(Math.max(-1,Math.min(1,(dx*n[0]+dz*n[1])/hd))));
@@ -4233,17 +4238,28 @@ async function vaCtxLoad(){if(!S.lat||!S.lon){toast('先在「底图 → 在线�
   catch(e){if(st)st.innerHTML='<span style="color:#b91c1c">地图资料库太忙，等 10 秒再按一次</span>';}}
 function vaCtxClear(){const n=S.buildings.filter(b=>b.ctx).length;S.buildings=S.buildings.filter(b=>!b.ctx);rebuildAll();syncLabels();shadowDirty=true;invalidate();save();toast('拿掉了 '+n+' 栋周边楼');vaRun();}
 /* ---------- 面板 ---------- */
+async function vaAutoT(quiet){if(!S.lat||!S.lon){toast('先在「底图 → 🛰 在线卫星图」铺好楼盘位置');return;}const st=$('vaAS');if(st)st.textContent='正在找附近 8 公里的地标…';
+  try{const ll=S.lat.toFixed(5)+','+S.lon.toFixed(5),A=`(around:8000,${ll})`;
+    const j=await vaOverpass(`[out:json][timeout:30];(nwr["shop"="mall"]["name"]${A};nwr["railway"="station"]["name"]${A};nwr["amenity"="hospital"]["name"]${A};nwr["amenity"="university"]["name"]${A};nwr["leisure"="stadium"]["name"]${A};nwr["natural"="water"]["name"]${A};nwr["leisure"="park"]["name"]${A};);out center tags;`);
+    const H={mall:35,station:18,hospital:35,university:30,stadium:40,water:3,park:4};const kind=t=>t.shop==='mall'?'mall':t.railway==='station'?'station':t.amenity==='hospital'?'hospital':t.amenity==='university'?'university':t.leisure==='stadium'?'stadium':t.natural==='water'?'water':'park';
+    const have=new Set((S.vaT||[]).map(x=>x.n));const L=[];
+    for(const e of j.elements||[]){const t=e.tags||{},nm=t.name||t['name:en'];const la=e.lat??(e.center&&e.center.lat),lo=e.lon??(e.center&&e.center.lon);if(!nm||la==null||have.has(nm))continue;
+      const k=kind(t);const d=Math.hypot((lo-S.lon)*111320*Math.cos(rad(S.lat)),(la-S.lat)*110574);if(d<200)continue;L.push({id:'c'+Math.random().toString(36).slice(2,8),n:nm,lat:+la.toFixed(5),lng:+lo.toFixed(5),h:+(t.height||0)||(parseFloat(t['building:levels'])*3.3)||H[k],k,d});have.add(nm);}
+    /* 每一类拿最近的几个，最多 10 个 */const pick=[];['station','mall','hospital','university','stadium','water','park'].forEach(k=>L.filter(x=>x.k===k).sort((a,b)=>a.d-b.d).slice(0,k==='station'||k==='mall'?3:2).forEach(x=>pick.push(x)));
+    const add=pick.sort((a,b)=>a.d-b.d).slice(0,10).map(({k,d,...x})=>x);S.vaT=(S.vaT||[]).concat(add);save();
+    if(st)st.textContent=add.length?`✅ 加了 ${add.length} 个附近地标（资料来自 OpenStreetMap）`:'附近 8 公里的地图资料没有找到有名字的地标，可以自己加';vaRender();if($('va'))$('va').querySelectorAll('details')[1].open=true;vaRun();}
+  catch(e){if(st)st.innerHTML='<span style="color:#b91c1c">地图资料库太忙，等 10 秒再按一次</span>';}}
 function vaOpen(){const own=vaOwn();if(!own.length){toast('先建好本小区的楼（AI 建模或＋楼栋）');return;}
   if(!VA.b||!bById(VA.b.id))VA.b=own[0];const sl=vaSlots(VA.b);if(!sl.find(o=>o.i===VA.unit))VA.unit=sl[0]?sl[0].i:0;VA.floor=Math.min(VA.floor,VA.b.floors);
   VA.on=true;let el=$('va');if(!el){el=document.createElement('div');el.id='va';document.body.appendChild(el);const L=document.createElement('div');L.id='vaL';document.body.appendChild(L);}
-  el.classList.add('show');vaRender();vaRun();}
+  el.classList.add('show');vaRender();vaRun();if(!vaTargets().some(x=>x.on))vaAutoT(true);}
 function vaClose(){VA.on=false;const el=$('va');if(el)el.classList.remove('show');$('vaL').innerHTML='';vaLines(true);if(VIEW)exitView();redraw();}
 function vaRender(){const el=$('va'),b=VA.b,own=vaOwn(),sl=vaSlots(b),T=vaTargets();const esriOk=S.imgSrc==='esri';
   el.innerHTML=`<div class="vah"><b>🪟 景观分析</b><button id="vaMin">－</button><button id="vaX">✕</button></div><div class="vab">
    ${esriOk?'':'<p class="vaw">⚠ 底图不是「在线卫星图」，楼盘的经纬度可能不准，方向和距离会错。到「底图 → 🛰 在线卫星图」铺一次会最准。</p>'}
    <div class="var"><label>楼</label><select id="vaB">${own.map(o=>`<option value="${o.id}"${o===b?' selected':''}>${esc(o.name)}（${flTop(o)}F）</option>`).join('')}</select>
    <label>单位</label><select id="vaU">${sl.map(o=>{const n=slotNormal(b,o.s),Nn=enu(0,1,0),Ee=enu(1,0,0);const az=(deg(Math.atan2(n[0]*Ee[0]+n[1]*Ee[2],n[0]*Nn[0]+n[1]*Nn[2]))+360)%360;return `<option value="${o.i}"${o.i===VA.unit?' selected':''}>${esc(unitLabel(o.s.label)||'单位')} · 朝${azName(az)}</option>`;}).join('')}</select></div>
-   <div class="var"><label>楼层</label><input type="range" id="vaF" min="1" max="${b.floors}" step="1" value="${VA.floor}"><b id="vaFV">${VA.floor+flOff(b)}F</b></div>
+   <div class="var"><label>楼层</label><button id="vaFd" style="width:44px">▼</button><select id="vaFS" style="flex:1">${Array.from({length:b.floors},(_,i)=>b.floors-i).map(f=>`<option value="${f}"${f===VA.floor?' selected':''}>${f+flOff(b)} 楼</option>`).join('')}</select><button id="vaFu" style="width:44px">▲</button></div>
    <div class="var"><button class="pri" id="vaGo">👁 进去窗口看</button><button id="vaAll">🔭 整栋全部单位</button></div>
    <div id="vaRes"></div>
    <details class="vad"><summary>🏙 周边高楼（会挡视线的）· 现在 ${S.buildings.filter(x=>x.ctx).length} 栋自动 + ${S.buildings.filter(x=>x.type==='nb'&&!x.ctx).length} 栋你画的</summary>
@@ -4252,15 +4268,16 @@ function vaRender(){const el=$('va'),b=VA.b,own=vaOwn(),sl=vaSlots(b),T=vaTarget
    <details class="vad"><summary>🎯 要看的地标（${T.filter(x=>x.on).length}）</summary>
      ${T.map(x=>`<label class="vat"><input type="checkbox" data-vt="${x.id}"${x.on?' checked':''}> ${esc(x.n)} <small>${(x.dist/1000).toFixed(1)} km · ${azName(x.az)} · 高 ${x.h} m</small>${String(x.id).startsWith('c')?` <a data-vd="${x.id}">删</a>`:''}</label>`).join('')}
      <div class="var"><input id="vaTN" placeholder="名字，例如 Pavilion"><input id="vaTP" placeholder="坐标 3.149, 101.713"><input id="vaTH" placeholder="高(米)" inputmode="decimal" style="width:70px"><button id="vaTA">＋</button></div>
+     <div class="var"><button id="vaAuto">🔎 自动找附近的地标（商场、火车站、医院、湖…）</button></div><div id="vaAS" class="hint"></div>
      <p class="hint">坐标在 Google Maps 长按那个地方就看到。地标位置是大约的；没有算山的高低。</p></details>
    </div>`;
   $('vaX').onclick=vaClose;$('vaMin').onclick=()=>{el.classList.toggle('min');$('vaMin').textContent=el.classList.contains('min')?'＋':'－';};
   $('vaB').onchange=e=>{VA.b=bById(+e.target.value);const s=vaSlots(VA.b);VA.unit=s[0]?s[0].i:0;VA.floor=Math.min(VA.floor,VA.b.floors);vaRender();vaRun();if(VIEW)vaGoView();};
   $('vaU').onchange=e=>{VA.unit=+e.target.value;vaRun();if(VIEW)vaGoView();};
-  $('vaF').oninput=e=>{VA.floor=+e.target.value;$('vaFV').textContent=(VA.floor+flOff(VA.b))+'F';vaRun(true);if(VIEW){VIEW.floor=VA.floor;placeView();}};
-  $('vaF').onchange=()=>vaRun();
+  const setF=f=>{f=Math.max(1,Math.min(VA.b.floors,f));VA.floor=f;$('vaFS').value=f;vaRun();if(VIEW){VIEW.floor=f;placeView();}};
+  $('vaFS').onchange=e=>setF(+e.target.value);$('vaFu').onclick=()=>setF(VA.floor+1);$('vaFd').onclick=()=>setF(VA.floor-1);
   $('vaGo').onclick=()=>{if(VIEW){exitView();$('vaGo').textContent='👁 进去窗口看';return;}vaGoView();};
-  $('vaAll').onclick=vaAllUnits;$('vaCL').onclick=vaCtxLoad;$('vaCC').onclick=vaCtxClear;
+  $('vaAll').onclick=vaAllUnits;$('vaAuto').onclick=()=>vaAutoT(false);$('vaCL').onclick=vaCtxLoad;$('vaCC').onclick=vaCtxClear;
   el.querySelectorAll('[data-vt]').forEach(c=>c.onchange=()=>{const off=new Set(S.vaOff||[]);c.checked?off.delete(c.dataset.vt):off.add(c.dataset.vt);S.vaOff=[...off];save();vaRun();});
   el.querySelectorAll('[data-vd]').forEach(a=>a.onclick=e=>{e.preventDefault();S.vaT=(S.vaT||[]).filter(x=>x.id!==a.dataset.vd);save();vaRender();vaRun();});
   $('vaTA').onclick=()=>{const n=$('vaTN').value.trim(),m=$('vaTP').value.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/),h=parseFloat($('vaTH').value)||30;if(!n||!m){toast('要填名字和坐标');return;}
@@ -4275,7 +4292,7 @@ function vaRun(quick){if(!VA.on)return;const b=VA.b,T=vaTargets().filter(x=>x.on
         if(R.length&&okR.length&&okR.length<R.length||R.some(x=>x.st!=='ok')&&okR.length)rg='<br><small>'+R.map(x=>`${x.a===x.b?x.a+OF:(x.a+OF)+'–'+(x.b+OF)}F ${VAS[x.st][0]}`).join(' · ')+'</small>';
         else if(R.length&&!okR.length&&R.every(x=>x.st==='no'))rg='<br><small>这个单位每一层都被挡</small>';else if(okR.length&&okR.length===R.length)rg='<br><small>每一层都看得到</small>';}
       return `<div class="vrw"><span>${s[0]}</span><div><b>${esc(t.n)}</b> <small>${(t.dist/1000).toFixed(1)} km · ${azName(t.az)}</small><br><span style="color:${s[2]}">${txt}</span>${rg}</div></div>`;};
-    el.innerHTML=`<p class="vasum">${esc(b.name)} · ${VA.floor+flOff(b)}F · ${esc(unitLabel((slotsOf(b)[VA.unit]||{}).label)||'')}</p>`+(VA.res.length?VA.res.map(row).join(''):'<p class="hint">20 公里内没有选地标，到下面「🎯 要看的地标」加。</p>');}
+    el.innerHTML=`<p class="vasum">${esc(b.name)} · ${VA.floor+flOff(b)}F · ${esc(unitLabel((slotsOf(b)[VA.unit]||{}).label)||'')}</p>`+(VA.res.length?VA.res.map(row).join(''):'<p class="hint">附近 20 公里没有 KLCC 这些地标，正在自动找附近的商场、火车站、医院…（也可以到下面「🎯 要看的地标」自己加）</p>');}
   vaLines();redraw();}
 /* 全景模式画视线：绿 = 看得到，红 = 到挡住的地方为止 */
 function vaLines(clear){freeMesh(VA.lines.ok);freeMesh(VA.lines.no);VA.lines={ok:null,no:null};if(clear||!VA.on||!VA.res.length)return;
