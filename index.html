@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08a';
+const P3V='2026-12-08b';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -773,7 +773,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08A';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08B';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -3825,7 +3825,11 @@ function fmUnitB(b){const old=FMU.get(b.id);if(old)old.forEach(o=>freeMesh(o.m))
   FMU.set(b.id,out);}
 window.__fmu=id=>(FMU.get(id)||[]).map(o=>o.lab+'@'+o.faces.join('|'));
 const _fmBuildB=fmBuildB;fmBuildB=function(b){_fmBuildB(b);try{fmUnitB(b);}catch(e){}};
-const _fmDraw=fmDraw;fmDraw=function(){_fmDraw();if(S.unitNo===false||!FMU.size)return;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+const FMUS=new Map();/* 门牌号跟着楼顶的号码：单位号码、大小、位置一改，墙上的门牌就重做 */
+function fmuSig(b){return [b.x,b.z,b.w,b.d,b.rot||0,b.y0||0,b.floors,b.fh,S.unitNo,JSON.stringify((b.cells||[]).map(c=>[c.label,c.x0,c.x1,c.z0,c.z1,c.core,c.cor,c.rs]))].join('|');}
+const _fmDraw=fmDraw;fmDraw=function(){for(const b of S.buildings){if(b.type!=='own')continue;const sg=fmuSig(b);if(FMUS.get(b.id)!==sg){FMUS.set(b.id,sg);try{fmUnitB(b);}catch(e){}}}
+  for(const id of [...FMU.keys()])if(!bById(id)){FMU.get(id).forEach(o=>freeMesh(o.m));FMU.delete(id);FMUS.delete(id);}
+  _fmDraw();if(S.unitNo===false||!FMU.size)return;gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   for(const b of S.buildings){const L=FMU.get(b.id);if(!L)continue;const sy=groupsScale.get(b.id)??1;if(sy<0.999)continue;const cl=flvClip(b);for(const o of L)drawM(o.m,{tex:o.tx,unlit:true,clip:cl});}gl.disable(gl.BLEND);};
 setTimeout(()=>{try{S.buildings.forEach(fmBuildB);redraw();}catch(e){}},200);
 /* ======================= 🏠 三维户型：描房间 → 3D → 方案对比 → AI 装修示意 ======================= */
