@@ -337,7 +337,7 @@ body.recording #pRec{display:none}
 
 <script>
 /* ===== 自动更新（只在自己的网站）：有新版本就马上换 ===== */
-const P3V='2026-12-08j';
+const P3V='2026-12-08k';
 (function(){if(!/svjproperties\.win$|netlify\.app$/.test(location.hostname))return;const f=location.pathname.split('/').pop()||'index.html';
   fetch(f+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(tx=>{const m=tx.match(/const P3V='([^']+)'/);if(!m||m[1]===P3V)return;
     let k='p3upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}location.replace(f+'?v='+encodeURIComponent(m[1])+location.hash);}).catch(()=>{});})();
@@ -777,7 +777,7 @@ function quad(a,p0,p1,p2,p3,n,c,uv){const u=uv||[[0,0],[0,0],[0,0],[0,0]];const 
 function texFrom(src){const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tx;}
 const white=(()=>{const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));return tx;})();
-const APP_VER='版本 12-08J';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const APP_VER='版本 12-08K';const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;const SMS=IS_TOUCH?1024:2048;const smTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,smTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SMS,SMS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 const smFB=gl.createFramebuffer(),smRB=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,smFB);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);
 gl.bindRenderbuffer(gl.RENDERBUFFER,smRB);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SMS,SMS);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRB);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -4370,10 +4370,22 @@ function rmTri(P){const n=P.length;if(n<3)return [];let V=[...Array(n).keys()];i
       let ok=true;for(const k of V){if(k===a||k===b||k===c)continue;if(inT(P[k],a,b,c)){ok=false;break;}}if(!ok)continue;out.push([a,b,c]);V.splice(i,1);cut=true;break;}
     if(!cut){/* 怪形状：剩下的用扇形补 */for(let i=1;i<V.length-1;i++)out.push([V[0],V[i],V[i+1]]);V=[];break;}}
   if(V.length===3)out.push([V[0],V[1],V[2]]);return out;}
-async function rmOverpass(q){if(typeof vaOverpass==='function')return vaOverpass(q);throw new Error('no overpass');}
+/* 区域大地图用：主服务器给 70 秒（资料多要慢慢算），其他备用服务器 40 秒 */
+async function rmOverpass(q){const errs=[];for(const [u,ms] of [['https://overpass-api.de/api/interpreter',70000],['https://overpass.private.coffee/api/interpreter',45000],['https://maps.mail.ru/osm/tools/overpass/api/interpreter',45000],['https://overpass.kumi.systems/api/interpreter',45000]]){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
+    const tx=await r.text();if(!r.ok)throw new Error('HTTP '+r.status);let j;try{j=JSON.parse(tx);}catch(e){throw new Error('回了网页');}if(j.remark&&/timed out|out of memory|runtime error/i.test(j.remark)&&!(j.elements||[]).length)throw new Error('太忙');return j;}
+  catch(e){errs.push(u.split('/')[2]+'：'+(e.name==='AbortError'?'太久':e.message));}finally{clearTimeout(tm);}}throw new Error(errs.join('；'));}
 async function rmFetch(){if(!S.lat||!S.lon){toast('先在「底图 → 🛰 在线卫星图」铺好楼盘位置');return;}const R=RM.r||2000,ll=S.lat.toFixed(5)+','+S.lon.toFixed(5),A=`(around:${R},${ll})`;
   RM.busy=true;rmStatus('正在从 OpenStreetMap 拿周边 '+(R/1000)+' 公里的地块资料…（10–40 秒）');
-  try{const j=await rmOverpass(`[out:json][timeout:45];(way["landuse"]${A};relation["landuse"]["type"="multipolygon"]${A};way["amenity"~"^(school|college|university|kindergarten|hospital|clinic|place_of_worship|townhall|police|marketplace)$"]${A};way["leisure"~"^(park|garden|golf_course|sports_centre|stadium|nature_reserve)$"]${A};relation["leisure"="park"]${A};way["natural"~"^(water|wood|wetland)$"]${A};relation["natural"="water"]${A};way["shop"~"^(mall|department_store)$"]${A};node["amenity"~"^(school|college|university|hospital|clinic)$"]["name"]${A};node["railway"="station"]${A};node["public_transport"="station"]["name"]${A};node["shop"="mall"]["name"]${A};way["building"]["name"]["building:levels"~"^([5-9]|[1-9][0-9])$"]${A};);out tags geom;`);
+  try{/* 分 4 次问，每次少一点，比较不会被服务器拒绝；有一部分失败也先把拿到的画出来 */
+    const parts=[['地块',`way["landuse"]${A};`],['学校 / 医院 / 公园 / 湖',`way["amenity"~"^(school|college|university|kindergarten|hospital|clinic|place_of_worship|townhall|police|marketplace)$"]${A};way["leisure"~"^(park|garden|golf_course|sports_centre|stadium|nature_reserve)$"]${A};way["natural"~"^(water|wetland)$"]${A};way["shop"~"^(mall|department_store)$"]${A};`],
+      ['地点名字',`node["amenity"~"^(school|college|university|hospital|clinic)$"]["name"]${A};node["railway"="station"]${A};node["public_transport"="station"]["name"]${A};node["shop"="mall"]["name"]${A};way["building"]["name"]["building:levels"~"^([5-9]|[1-9][0-9])$"]${A};`],
+      ['大片地（关系）',`relation["landuse"]["type"="multipolygon"]${A};relation["leisure"="park"]${A};relation["natural"="water"]${A};`]];
+    const els=[],seen=new Set(),bad=[];let pi=0;
+    for(const [nm,q] of parts){pi++;rmStatus(`正在拿资料（${pi}/4：${nm}）…每一步大约 5–30 秒`);
+      try{const jj=await rmOverpass(`[out:json][timeout:60];(${q});out tags geom;`);for(const e of jj.elements||[]){const k=e.type+e.id;if(!seen.has(k)){seen.add(k);els.push(e);}}}
+      catch(e){bad.push(nm);RM.lastErr=String(e.message||e);}}
+    if(!els.length)throw new Error(RM.lastErr||'没有资料');const j={elements:els};
     const zones=[],labels=[],seenL=new Set();let zid=0;
     const addLab=(cat,name,E,N,pr)=>{if(!name)return;const k=cat+'|'+name;if(seenL.has(k))return;seenL.add(k);labels.push({id:'l'+(++zid),cat,name,E:+E.toFixed(1),N:+N.toFixed(1),d:Math.round(Math.hypot(E,N)),pr,src:'osm'});};
     const PRI={sta:9,hos:8,edu:7,com:6,park:5,sport:4,res:3,gov:2,water:1,ind:2,vac:0};
@@ -4386,13 +4398,13 @@ async function rmFetch(){if(!S.lat||!S.lon){toast('先在「底图 → 🛰 在�
         zones.push({id:'z'+(++zid),cat,name:nm,pts:P.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),ar:Math.round(ar),src:'osm'});
         if(nm&&(cat!=='res'||ar>20000)&&cat!=='water')addLab(cat,nm,cE,cN,(PRI[cat]||1)+(ar>50000?1:0));}}
     const old=RM.d||{};RM.d={lat:S.lat,lon:S.lon,r:R,style:old.style||'flat',zones:zones.concat((old.zones||[]).filter(z=>z.src!=='osm')),labels:labels.concat((old.labels||[]).filter(l=>l.src==='me')),hid:old.hid||[],blds:old.blds||null,at:Date.now()};
-    rmSave();rmBuild();rmRender();rmFly();rmStatus(`✅ ${zones.length} 块地、${labels.length} 个地点（资料来自 OpenStreetMap）。${zones.length<15?'这附近地图资料比较少，可以按「🤖 AI 补漏」。':''}`);
+    rmSave();rmBuild();rmRender();rmFly();rmStatus(`✅ ${zones.length} 块地、${labels.length} 个地点（资料来自 OpenStreetMap）。${bad.length?'<br><span style="color:#b45309">'+bad.join('、')+' 这次没拿到（服务器太忙），等一下按「🔄 重新生成」可以补上。</span>':''}${zones.length<15?'<br>这附近地图资料比较少，可以按「🤖 AI 补漏」。':''}`);
     if(RM.d.style==='city')rmBlds();}
-  catch(e){rmStatus('<span style="color:#b91c1c">地图资料库太忙，等 10–20 秒再按一次。</span><br><small>'+esc(String(e.message||e).slice(0,140))+'</small>');}
+  catch(e){rmStatus('<span style="color:#b91c1c">免费地图资料库（OpenStreetMap）现在 4 个服务器都太忙，拿不到资料。等 1–2 分钟再按「🔄 重新生成」；或者先把范围改成 1.5 公里（资料少一半，比较容易成功）。</span><br><small>'+esc(String(e.message||e).slice(0,160))+'</small>');}
   finally{RM.busy=false;}}
 /* 立体城市：周边有层数的楼 */
 async function rmBlds(){if(!RM.d)return;const R=Math.min(RM.d.r,2500),ll=S.lat.toFixed(5)+','+S.lon.toFixed(5),A=`(around:${R},${ll})`;rmStatus('正在拿周边的楼（立体城市）…');
-  try{const j=await rmOverpass(`[out:json][timeout:45];(way["building"]["building:levels"~"^([3-9]|[1-9][0-9])$"]${A};way["building"]["height"~"^([1-9][0-9]|[1-9][0-9][0-9])"]${A};);out tags geom;`);
+  try{const j=await rmOverpass(`[out:json][timeout:60];(way["building"]["building:levels"~"^([3-9]|[1-9][0-9])$"]${A};way["building"]["height"~"^([1-9][0-9]|[1-9][0-9][0-9])"]${A};);out tags geom;`);
     const own=S.buildings.filter(b=>b.type==='own'||b.type==='pod');const B=[];
     for(const e of j.elements||[]){const g=e.geometry||[];if(g.length<4)continue;const t=e.tags||{};const lv=parseFloat(t['building:levels'])||0,hh=parseFloat(t.height)||0;const H=hh||lv*3.2;if(H<8)continue;
       let P=g.map(p=>rmEN(p.lat,p.lon));P=rmSimp(P,0.8);if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<0.5)P.pop();if(P.length<3)continue;
